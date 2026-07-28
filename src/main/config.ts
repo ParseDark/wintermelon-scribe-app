@@ -35,7 +35,7 @@ function defaultsFromEnv(): AppConfig {
       sampleRate: Number(process.env.AUDIO_SAMPLE_RATE || '16000'),
     },
     streaming: {
-      enabled: bool(process.env.STREAMING_ENABLED, false),
+      enabled: bool(process.env.STREAMING_ENABLED, true),
       deepgramApiKey: process.env.DEEPGRAM_API_KEY || '',
     },
     llm: {

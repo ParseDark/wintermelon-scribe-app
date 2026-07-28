@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import type { PipelineErrorPayload, PipelineResultPayload, PipelineStage } from '../../../shared/ipc'
+import type {
+  PipelineErrorPayload,
+  PipelineResultPayload,
+  PipelineStage,
+  TranscriptionProviderLabel,
+} from '../../../shared/ipc'
 import './caption.css'
 
 type ViewState =
@@ -16,6 +21,12 @@ const STAGE_LABEL: Record<PipelineStage, string> = {
   pasting: '📋 正在粘贴...',
 }
 
+const PROVIDER_LABEL: Record<TranscriptionProviderLabel, string> = {
+  'deepgram-flux': 'Deepgram Flux',
+  siliconflow: 'SiliconFlow',
+  groq: 'Groq',
+}
+
 function previewText(text: string): string {
   const trimmed = text.trim()
   return trimmed.length > 50 ? `${trimmed.slice(0, 50)}...` : trimmed
@@ -23,6 +34,7 @@ function previewText(text: string): string {
 
 export function Caption(): React.JSX.Element {
   const [view, setView] = useState<ViewState>({ kind: 'hidden' })
+  const [provider, setProvider] = useState<TranscriptionProviderLabel | null>(null)
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -36,8 +48,9 @@ export function Caption(): React.JSX.Element {
       hideTimer.current = setTimeout(() => setView({ kind: 'hidden' }), delayMs)
     }
 
-    window.scribeBridge.onPipelineStatus(({ stage }) => {
+    window.scribeBridge.onPipelineStatus(({ stage, provider: nextProvider }) => {
       clearHideTimer()
+      if (nextProvider) setProvider(nextProvider)
       setView({ kind: 'stage', stage })
     })
 
@@ -78,6 +91,9 @@ export function Caption(): React.JSX.Element {
           <span className="caption-pulse" aria-hidden="true" />
         )}
         <span className="caption-text">{label}</span>
+        {provider && view.kind !== 'error' && (
+          <span className="caption-provider">{PROVIDER_LABEL[provider]}</span>
+        )}
       </div>
     </div>
   )

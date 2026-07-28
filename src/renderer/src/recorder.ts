@@ -1,3 +1,5 @@
+import { PCM_WORKLET_SOURCE } from './pcm-worklet-source'
+
 interface RecorderBridge {
   onStart: (callback: () => void) => void
   onStop: (callback: () => void) => void
@@ -13,6 +15,7 @@ declare global {
 
 const params = new URLSearchParams(window.location.search)
 const streamingEnabled = params.get('streaming') === '1'
+console.log(`[recorder] loaded, streamingEnabled=${streamingEnabled}, query=${window.location.search}`)
 
 let mediaStream: MediaStream | null = null
 let mediaRecorder: MediaRecorder | null = null
@@ -29,7 +32,15 @@ async function ensureStream(): Promise<MediaStream> {
 
 async function startPcmWorklet(stream: MediaStream): Promise<void> {
   audioContext = new AudioContext({ sampleRate: 16000 })
-  await audioContext.audioWorklet.addModule('/pcm-worklet.js')
+
+  const blobUrl = URL.createObjectURL(
+    new Blob([PCM_WORKLET_SOURCE], { type: 'application/javascript' }),
+  )
+  try {
+    await audioContext.audioWorklet.addModule(blobUrl)
+  } finally {
+    URL.revokeObjectURL(blobUrl)
+  }
 
   const source = audioContext.createMediaStreamSource(stream)
   workletNode = new AudioWorkletNode(audioContext, 'pcm-worklet-processor')
@@ -48,12 +59,21 @@ function stopPcmWorklet(): void {
 }
 
 window.recorderBridge.onStart(() => {
-  ensureStream().then((stream) => {
-    mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' })
-    mediaRecorder.start()
+  ensureStream()
+    .then((stream) => {
+      mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' })
+      mediaRecorder.start()
 
-    if (streamingEnabled) startPcmWorklet(stream)
-  })
+      if (streamingEnabled) {
+        return startPcmWorklet(stream).then(() => {
+          console.log('[recorder] PCM worklet started')
+        })
+      }
+      return undefined
+    })
+    .catch((error) => {
+      console.error('[recorder] 启动录音失败', error)
+    })
 })
 
 window.recorderBridge.onStop(() => {

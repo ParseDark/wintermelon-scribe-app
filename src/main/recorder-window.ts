@@ -18,6 +18,11 @@ function createRecorderWindow(): BrowserWindow {
   })
 
   const query = `?sampleRate=${config.audio.sampleRate}&streaming=${isFluxConfigured() ? '1' : '0'}`
+  console.log(`[recorder-window] creating with query=${query}`)
+  win.webContents.on('console-message', (_event, _level, message) => {
+    console.log(`[recorder-window console] ${message}`)
+  })
+
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     win.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/recorder.html${query}`)
   } else {
@@ -33,12 +38,25 @@ ipcMain.on('recorder:stopped', (_event, chunk: ArrayBuffer | null) => {
 })
 
 ipcMain.on(IpcChannel.AudioChunk, (_event, chunk: ArrayBuffer) => {
-  pushAudioChunk(chunk)
+  try {
+    pushAudioChunk(chunk)
+  } catch (error) {
+    console.error('[recorder-window] 转发音频块失败', error)
+  }
 })
 
 export function startMicRecording(): void {
-  if (!recorderWindow) recorderWindow = createRecorderWindow()
-  recorderWindow.webContents.send(IpcChannel.RecordingStart)
+  // recreate every time: the recorder window's streaming/sampleRate mode is baked
+  // into its URL query at load time, so a stale window would silently keep using
+  // whatever config was active when it was first created.
+  if (recorderWindow) {
+    recorderWindow.destroy()
+    recorderWindow = null
+  }
+  recorderWindow = createRecorderWindow()
+  recorderWindow.webContents.once('did-finish-load', () => {
+    recorderWindow?.webContents.send(IpcChannel.RecordingStart)
+  })
 }
 
 export function stopMicRecording(): Promise<Buffer> {

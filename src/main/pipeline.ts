@@ -5,12 +5,14 @@ import { transcribe, isTranscriptionConfigured } from './transcription'
 import { isFluxConfigured, startFluxSession, endFluxSession } from './flux-transcription'
 import { processWithLlm, isLlmConfigured } from './llm'
 import { pasteToCursor } from './paste'
+import { config } from './config'
 import {
   IpcChannel,
   type PipelineStatusPayload,
   type PipelineResultPayload,
   type PipelineErrorPayload,
   type StreamingTranscriptPayload,
+  type TranscriptionProviderLabel,
 } from '../shared/ipc'
 
 let recording = false
@@ -27,8 +29,8 @@ function broadcast<T>(channel: string, payload: T): void {
   }
 }
 
-function emitStatus(stage: PipelineStatusPayload['stage']): void {
-  broadcast<PipelineStatusPayload>(IpcChannel.PipelineStatus, { stage })
+function emitStatus(stage: PipelineStatusPayload['stage'], provider?: TranscriptionProviderLabel): void {
+  broadcast<PipelineStatusPayload>(IpcChannel.PipelineStatus, { stage, provider })
 }
 
 function emitError(stage: PipelineErrorPayload['stage'], message: string): void {
@@ -39,10 +41,18 @@ function emitStreamingTranscript(payload: StreamingTranscriptPayload): void {
   broadcast<StreamingTranscriptPayload>(IpcChannel.StreamingTranscript, payload)
 }
 
+function currentProvider(streaming: boolean): TranscriptionProviderLabel {
+  if (streaming) return 'deepgram-flux'
+  return config.transcriptionProvider === 'groq' ? 'groq' : 'siliconflow'
+}
+
 export function beginRecording(): void {
   if (recording) return
 
   const streaming = isFluxConfigured()
+  console.log(
+    `[pipeline] beginRecording streaming=${streaming} enabled=${config.streaming.enabled} hasKey=${Boolean(config.streaming.deepgramApiKey)}`,
+  )
   if (!streaming && !isTranscriptionConfigured()) {
     emitError('transcribing', '语音转录服务未配置，请设置 API 密钥')
     return
@@ -50,7 +60,7 @@ export function beginRecording(): void {
 
   recording = true
   recordStartedAt = Date.now()
-  emitStatus('recording')
+  emitStatus('recording', currentProvider(streaming))
   startMicRecording()
 
   if (streaming) {
@@ -82,7 +92,7 @@ export async function endRecordingAndProcess(): Promise<void> {
 
     if (!rawText) {
       if (audio.length === 0) return
-      emitStatus('transcribing')
+      emitStatus('transcribing', currentProvider(false))
       const result = await transcribe(audio)
       rawText = result.text
       inferenceTime = result.inferenceTime

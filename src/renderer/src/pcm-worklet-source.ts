@@ -1,12 +1,16 @@
-// Registered as an AudioWorkletProcessor; runs on the audio rendering thread.
-// Converts Float32 samples to Int16 PCM and posts fixed-size chunks to the main thread.
+// Shipped as a source string rather than a separate module: Vite resolves `.ts`
+// asset URLs to `video/mp2t` data URLs, which AudioWorklet.addModule() rejects.
+export const PCM_WORKLET_SOURCE = `
 const CHUNK_SIZE = 2048
 
 class PcmWorkletProcessor extends AudioWorkletProcessor {
-  private buffer: number[] = []
+  constructor() {
+    super()
+    this.buffer = []
+  }
 
-  process(inputs: Float32Array[][]): boolean {
-    const channel = inputs[0]?.[0]
+  process(inputs) {
+    const channel = inputs[0] && inputs[0][0]
     if (!channel) return true
 
     for (const sample of channel) this.buffer.push(sample)
@@ -26,3 +30,4 @@ class PcmWorkletProcessor extends AudioWorkletProcessor {
 }
 
 registerProcessor('pcm-worklet-processor', PcmWorkletProcessor)
+`

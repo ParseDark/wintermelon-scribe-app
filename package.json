@@ -12,7 +12,6 @@
     "build:mac": "npm run build && electron-builder --mac"
   },
   "dependencies": {
-    "@deepgram/sdk": "^5.7.0",
     "@electron-toolkit/preload": "3.0.1",
     "@electron-toolkit/utils": "3.0.0",
     "dotenv": "^17.4.2",

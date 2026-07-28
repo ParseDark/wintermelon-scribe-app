@@ -13,8 +13,11 @@ export const IpcChannel = {
 
 export type PipelineStage = 'recording' | 'transcribing' | 'llm-processing' | 'pasting'
 
+export type TranscriptionProviderLabel = 'deepgram-flux' | 'siliconflow' | 'groq'
+
 export interface PipelineStatusPayload {
   stage: PipelineStage
+  provider?: TranscriptionProviderLabel
 }
 
 export interface PipelineResultPayload {

@@ -32,11 +32,6 @@ export default defineConfig({
           index: resolve(__dirname, 'src/renderer/index.html'),
           recorder: resolve(__dirname, 'src/renderer/recorder.html'),
           caption: resolve(__dirname, 'src/renderer/caption.html'),
-          'pcm-worklet': resolve(__dirname, 'src/renderer/src/pcm-worklet.ts'),
-        },
-        output: {
-          // AudioWorkletNode.addModule() needs a stable, predictable filename to load at runtime.
-          entryFileNames: (chunk) => (chunk.name === 'pcm-worklet' ? 'pcm-worklet.js' : 'assets/[name]-[hash].js'),
         },
       },
     },
