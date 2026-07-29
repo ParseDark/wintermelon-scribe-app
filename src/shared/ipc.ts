@@ -13,9 +13,9 @@ export const IpcChannel = {
 
 export type PipelineStage = 'recording' | 'transcribing' | 'llm-processing' | 'pasting'
 
-export type TranscriptionProviderLabel = 'deepgram-flux' | 'paraformer' | 'siliconflow' | 'groq'
+export type TranscriptionProviderLabel = 'paraformer' | 'siliconflow' | 'groq'
 
-export type StreamingProvider = 'paraformer' | 'deepgram'
+export type StreamingProvider = 'paraformer'
 
 export interface PipelineStatusPayload {
   stage: PipelineStage
@@ -50,7 +50,6 @@ export interface AppConfig {
   streaming: {
     enabled: boolean
     provider: StreamingProvider
-    deepgramApiKey: string
     dashscopeApiKey: string
     paraformerModel: string
     languageHints: string[]

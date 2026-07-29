@@ -143,7 +143,7 @@ export function startParaformerSession(listener: StreamListener): Promise<void> 
   sessionId += 1
   const mySession = sessionId
 
-  // DashScope 用 Authorization 请求头鉴权（Deepgram 走的是子协议）。
+  // DashScope 用 Authorization 请求头鉴权。
   // Node 的 undici WebSocket 支持 headers 选项，但标准 DOM 类型里没有，故此处断言。
   //
   // 注意：不要加 X-DashScope-DataInspection 头。实测带上它握手会直接被拒（close

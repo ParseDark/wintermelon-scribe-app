@@ -1,142 +1,70 @@
-:root {
-  --bg: #f5f5f7;
-  --card-bg: #ffffff;
-  --text: #1d1d1f;
-  --text-secondary: #6e6e73;
-  --border: #d2d2d7;
-  --accent: #0071e3;
-  --danger: #ff3b30;
-  --input-bg: #ffffff;
+@import 'tailwindcss';
+
+/* Radix 用 data-state="checked|unchecked" 表达开关状态，但 Tailwind v4 已经不再
+   支持 v3 那种 data-[state=checked]: 的任意值写法（写了不报错，只是静默不生成任何
+   CSS，开关会看不出开/关区别）。内置的 data-checked: 变体匹配的是属性「存在」
+   （[data-checked]），同样对不上 Radix 的取值，所以这里显式定义一对变体。 */
+@custom-variant ui-on (&[data-state='checked']);
+@custom-variant ui-off (&[data-state='unchecked']);
+
+/* shadcn 的 token 体系，但取值换成 macOS 系统色，避免默认那套偏 Web 仪表盘的观感 */
+@theme {
+  --color-background: #f5f5f7;
+  --color-foreground: #1d1d1f;
+  --color-card: #ffffff;
+  --color-card-foreground: #1d1d1f;
+  --color-muted: #f0f0f2;
+  --color-muted-foreground: #6e6e73;
+  --color-border: #d8d8dd;
+  --color-input: #ffffff;
+  --color-ring: #0071e3;
+  --color-primary: #0071e3;
+  --color-primary-foreground: #ffffff;
+  --color-destructive: #ff3b30;
+  --color-success: #34c759;
+
+  --radius-app: 12px;
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1c1e;
-    --card-bg: #2c2c2e;
-    --text: #f5f5f7;
-    --text-secondary: #98989d;
-    --border: #48484a;
-    --accent: #0a84ff;
-    --danger: #ff453a;
-    --input-bg: #3a3a3c;
+@layer base {
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background: #1c1c1e;
+      --color-foreground: #f5f5f7;
+      --color-card: #2c2c2e;
+      --color-card-foreground: #f5f5f7;
+      --color-muted: #3a3a3c;
+      --color-muted-foreground: #98989d;
+      --color-border: #48484a;
+      --color-input: #3a3a3c;
+      --color-ring: #0a84ff;
+      --color-primary: #0a84ff;
+      --color-destructive: #ff453a;
+      --color-success: #30d158;
+    }
   }
-}
 
-* {
-  box-sizing: border-box;
-}
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
-}
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    /* 更像原生偏好设置面板：整体不可选中，输入框除外 */
+    user-select: none;
+  }
 
-.settings {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.settings-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.settings-header h1 {
-  font-size: 17px;
-  font-weight: 600;
-  margin: 0;
-}
-
-.save-button {
-  padding: 6px 16px;
-  border-radius: 6px;
-  border: none;
-  background: var(--accent);
-  color: #fff;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.save-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.section {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.section h2 {
-  font-size: 13px;
-  font-weight: 600;
-  margin: 0;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.field label {
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.field input[type='text'],
-.field input[type='password'],
-.field input[type='number'],
-.field select,
-.field textarea {
-  background: var(--input-bg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 13px;
-  color: var(--text);
-}
-
-.field input.invalid {
-  border-color: var(--danger);
-}
-
-.field-error {
-  font-size: 12px;
-  color: var(--danger);
-}
-
-.field-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.field-row label {
-  font-size: 13px;
-}
-
-.radio-group {
-  display: flex;
-  gap: 16px;
-}
-
-.radio-group label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  input,
+  textarea {
+    user-select: text;
+  }
 }

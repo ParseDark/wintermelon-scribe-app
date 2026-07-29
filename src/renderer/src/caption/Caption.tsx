@@ -22,7 +22,6 @@ const STAGE_LABEL: Record<PipelineStage, string> = {
 }
 
 const PROVIDER_LABEL: Record<TranscriptionProviderLabel, string> = {
-  'deepgram-flux': 'Deepgram Flux',
   paraformer: 'Paraformer',
   siliconflow: 'SiliconFlow',
   groq: 'Groq',
@@ -55,7 +54,7 @@ export function Caption(): React.JSX.Element {
       setView({ kind: 'stage', stage })
     })
 
-    // Interim Flux tokens arrive here during recording and replace the "正在聆听" stage label;
+    // Interim tokens arrive here during recording and replace the "正在聆听" stage label;
     // isFinal updates still flow through onPipelineResult once the whole pipeline completes.
     window.scribeBridge.onStreamingTranscript(({ text }) => {
       if (!text) return

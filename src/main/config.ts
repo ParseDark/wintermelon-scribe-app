@@ -36,11 +36,7 @@ function defaultsFromEnv(): AppConfig {
     },
     streaming: {
       enabled: bool(process.env.STREAMING_ENABLED, true),
-      // 默认走阿里云 paraformer-realtime-v2：中文场景下延迟明显低于 Deepgram Flux
-      provider: (process.env.STREAMING_PROVIDER || 'paraformer').toLowerCase() === 'deepgram'
-        ? 'deepgram'
-        : 'paraformer',
-      deepgramApiKey: process.env.DEEPGRAM_API_KEY || '',
+      provider: 'paraformer',
       dashscopeApiKey: process.env.DASHSCOPE_API_KEY || '',
       paraformerModel: process.env.ALIYUN_STT_MODEL || 'paraformer-realtime-v2',
       languageHints: (process.env.ALIYUN_STT_LANGUAGE_HINTS || 'zh,en')

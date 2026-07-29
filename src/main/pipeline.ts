@@ -48,7 +48,7 @@ function emitStreamingTranscript(payload: StreamingTranscriptPayload): void {
 }
 
 function currentProvider(streaming: boolean): TranscriptionProviderLabel {
-  if (streaming) return streamingProviderLabel() ?? 'deepgram-flux'
+  if (streaming) return streamingProviderLabel() ?? 'paraformer'
   return config.transcriptionProvider === 'groq' ? 'groq' : 'siliconflow'
 }
 
