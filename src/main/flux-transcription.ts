@@ -39,7 +39,9 @@ function handleMessage(raw: string): void {
   if (message.type !== 'TurnInfo' || typeof message.transcript !== 'string') return
 
   const isFinal = message.event === 'EndOfTurn'
-  if (isFinal && message.transcript) finalText = message.transcript
+  // EndOfTurn only fires after a silence timeout, which push-to-talk never reaches;
+  // keep the latest interim transcript so releasing the key still yields text
+  if (message.transcript) finalText = message.transcript
 
   if (message.transcript) {
     console.log(`[flux] event=${message.event} isFinal=${isFinal} transcript="${message.transcript}"`)
@@ -164,17 +166,16 @@ export function endFluxSession(): Promise<string> {
       resolve(finalText)
     }
 
-    const timer = setTimeout(finish, 1500)
+    // short grace period: CloseStream sometimes yields one last, more complete
+    // transcript, but we already have interim text so don't stall the paste
+    const timer = setTimeout(finish, 600)
 
     activeSocket.addEventListener('message', (event) => {
       try {
         const message = JSON.parse(String(event.data)) as TurnInfoMessage
-        if (message.type === 'TurnInfo' && message.event === 'EndOfTurn') {
-          if (typeof message.transcript === 'string' && message.transcript) {
-            finalText = message.transcript
-          }
-          finish()
-        }
+        if (message.type !== 'TurnInfo' || typeof message.transcript !== 'string') return
+        if (message.transcript) finalText = message.transcript
+        if (message.event === 'EndOfTurn') finish()
       } catch {
         /* ignore malformed tail messages */
       }
