@@ -137,7 +137,7 @@ function App() {
       </section>
 
       <section className="section">
-        <h2>流式识别（Deepgram Flux）</h2>
+        <h2>流式识别</h2>
         <div className="field-row">
           <label>启用流式识别</label>
           <input
@@ -149,19 +149,70 @@ function App() {
           />
         </div>
         <div className="field">
-          <label>Deepgram API Key</label>
-          <input
-            type="password"
-            className={config.streaming.enabled && !config.streaming.deepgramApiKey ? 'invalid' : ''}
-            value={config.streaming.deepgramApiKey}
+          <label>识别引擎</label>
+          <select
+            value={config.streaming.provider}
             onChange={(e) =>
-              patch({ streaming: { ...config.streaming, deepgramApiKey: e.target.value } })
+              patch({
+                streaming: {
+                  ...config.streaming,
+                  provider: e.target.value as AppConfig['streaming']['provider'],
+                },
+              })
             }
-          />
-          {config.streaming.enabled && !config.streaming.deepgramApiKey && (
-            <span className="field-error">启用流式识别需要配置 Deepgram API Key</span>
-          )}
+          >
+            <option value="paraformer">阿里云 Paraformer（中文延迟更低）</option>
+            <option value="deepgram">Deepgram Flux（英文）</option>
+          </select>
         </div>
+
+        {config.streaming.provider === 'paraformer' ? (
+          <>
+            <div className="field">
+              <label>DashScope API Key</label>
+              <input
+                type="password"
+                className={
+                  config.streaming.enabled && !config.streaming.dashscopeApiKey ? 'invalid' : ''
+                }
+                value={config.streaming.dashscopeApiKey}
+                onChange={(e) =>
+                  patch({ streaming: { ...config.streaming, dashscopeApiKey: e.target.value } })
+                }
+              />
+              {config.streaming.enabled && !config.streaming.dashscopeApiKey && (
+                <span className="field-error">启用流式识别需要配置 DashScope API Key</span>
+              )}
+            </div>
+            <div className="field">
+              <label>模型</label>
+              <input
+                type="text"
+                value={config.streaming.paraformerModel}
+                onChange={(e) =>
+                  patch({ streaming: { ...config.streaming, paraformerModel: e.target.value } })
+                }
+              />
+            </div>
+          </>
+        ) : (
+          <div className="field">
+            <label>Deepgram API Key</label>
+            <input
+              type="password"
+              className={
+                config.streaming.enabled && !config.streaming.deepgramApiKey ? 'invalid' : ''
+              }
+              value={config.streaming.deepgramApiKey}
+              onChange={(e) =>
+                patch({ streaming: { ...config.streaming, deepgramApiKey: e.target.value } })
+              }
+            />
+            {config.streaming.enabled && !config.streaming.deepgramApiKey && (
+              <span className="field-error">启用流式识别需要配置 Deepgram API Key</span>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="section">

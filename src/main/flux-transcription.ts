@@ -1,11 +1,7 @@
 import { config } from './config'
+import type { StreamListener } from './streaming-types'
 
-export interface FluxUpdate {
-  text: string
-  isFinal: boolean
-}
-
-type UpdateListener = (update: FluxUpdate) => void
+type UpdateListener = StreamListener
 
 interface TurnInfoMessage {
   type: string

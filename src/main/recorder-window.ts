@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { is } from '@electron-toolkit/utils'
 import { config } from './config'
 import { IpcChannel } from '../shared/ipc'
-import { isFluxConfigured, pushAudioChunk } from './flux-transcription'
+import { isStreamingConfigured, pushStreamingChunk } from './streaming'
 
 let recorderWindow: BrowserWindow | null = null
 let resolveStop: ((audio: Buffer) => void) | null = null
@@ -17,7 +17,7 @@ function createRecorderWindow(): BrowserWindow {
     },
   })
 
-  const query = `?sampleRate=${config.audio.sampleRate}&streaming=${isFluxConfigured() ? '1' : '0'}`
+  const query = `?sampleRate=${config.audio.sampleRate}&streaming=${isStreamingConfigured() ? '1' : '0'}`
   console.log(`[recorder-window] creating with query=${query}`)
   win.webContents.on('console-message', (_event, _level, message) => {
     console.log(`[recorder-window console] ${message}`)
@@ -39,7 +39,7 @@ ipcMain.on('recorder:stopped', (_event, chunk: ArrayBuffer | null) => {
 
 ipcMain.on(IpcChannel.AudioChunk, (_event, chunk: ArrayBuffer) => {
   try {
-    pushAudioChunk(chunk)
+    pushStreamingChunk(chunk)
   } catch (error) {
     console.error('[recorder-window] 转发音频块失败', error)
   }

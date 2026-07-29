@@ -23,6 +23,7 @@ const STAGE_LABEL: Record<PipelineStage, string> = {
 
 const PROVIDER_LABEL: Record<TranscriptionProviderLabel, string> = {
   'deepgram-flux': 'Deepgram Flux',
+  paraformer: 'Paraformer',
   siliconflow: 'SiliconFlow',
   groq: 'Groq',
 }

@@ -2,7 +2,12 @@ import { BrowserWindow } from 'electron'
 import { EventEmitter } from 'node:events'
 import { startMicRecording, stopMicRecording } from './recorder-window'
 import { transcribe, isTranscriptionConfigured } from './transcription'
-import { isFluxConfigured, startFluxSession, endFluxSession } from './flux-transcription'
+import {
+  isStreamingConfigured,
+  startStreamingSession,
+  endStreamingSession,
+  streamingProviderLabel,
+} from './streaming'
 import { processWithLlm, isLlmConfigured } from './llm'
 import { pasteToCursor } from './paste'
 import { config } from './config'
@@ -17,6 +22,7 @@ import {
 
 let recording = false
 let recordStartedAt = 0
+let streamingThisRound = false
 
 // In-main-process pub/sub for windows (e.g. caption-window) that need to react
 // to pipeline events without round-tripping through a renderer.
@@ -42,30 +48,33 @@ function emitStreamingTranscript(payload: StreamingTranscriptPayload): void {
 }
 
 function currentProvider(streaming: boolean): TranscriptionProviderLabel {
-  if (streaming) return 'deepgram-flux'
+  if (streaming) return streamingProviderLabel() ?? 'deepgram-flux'
   return config.transcriptionProvider === 'groq' ? 'groq' : 'siliconflow'
 }
 
 export function beginRecording(): void {
   if (recording) return
 
-  const streaming = isFluxConfigured()
+  const streaming = isStreamingConfigured()
   console.log(
-    `[pipeline] beginRecording streaming=${streaming} enabled=${config.streaming.enabled} hasKey=${Boolean(config.streaming.deepgramApiKey)}`,
+    `[pipeline] beginRecording streaming=${streaming} provider=${config.streaming.provider} enabled=${config.streaming.enabled}`,
   )
   if (!streaming && !isTranscriptionConfigured()) {
     emitError('transcribing', '语音转录服务未配置，请设置 API 密钥')
     return
   }
 
+  // 记住本轮的选择：停止时若重新读取配置，用户中途改设置会导致启动/结束走到
+  // 不同的引擎，流式结果就白白丢掉了。
+  streamingThisRound = streaming
   recording = true
   recordStartedAt = Date.now()
   emitStatus('recording', currentProvider(streaming))
   startMicRecording()
 
   if (streaming) {
-    startFluxSession(emitStreamingTranscript).catch((error) => {
-      console.error('[flux] 启动流式识别会话失败，本次录音将回退为整段转录', error)
+    startStreamingSession(emitStreamingTranscript).catch((error) => {
+      console.error('[streaming] 启动流式识别会话失败，本次录音将回退为整段转录', error)
     })
   }
 }
@@ -75,12 +84,13 @@ export async function endRecordingAndProcess(): Promise<void> {
   recording = false
 
   const recordTime = (Date.now() - recordStartedAt) / 1000
-  const streaming = isFluxConfigured()
+  const streaming = streamingThisRound
+  streamingThisRound = false
   const [audio, streamedText] = await Promise.all([
     stopMicRecording(),
     streaming
-      ? endFluxSession().catch((error) => {
-          console.error('[flux] 结束流式识别会话失败，回退到整段转录', error)
+      ? endStreamingSession().catch((error) => {
+          console.error('[streaming] 结束流式识别会话失败，回退到整段转录', error)
           return ''
         })
       : Promise.resolve(''),
