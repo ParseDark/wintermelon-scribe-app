@@ -5,17 +5,14 @@ import { promisify } from 'node:util'
 const execFileAsync = promisify(execFile)
 
 const MAX_RETRIES = 3
+
+// 这里只发送一次 ⌘V。之前脚本内部的 `on error` 分支会再补发一次按键，叠加外层
+// 重试循环后，一次成功但超时的粘贴会被重复注入到光标处。宁可失败也不要重复粘贴。
 const PASTE_SCRIPT = `
 tell application "System Events"
   delay 0.2
-  try
-    keystroke "v" using command down
-    delay 0.1
-  on error
-    activate
-    delay 0.1
-    keystroke "v" using command down
-  end try
+  keystroke "v" using command down
+  delay 0.1
 end tell
 `
 
@@ -27,16 +24,30 @@ function verifyClipboard(expected: string): boolean {
   return clipboard.readText().trim().includes(expected.trim())
 }
 
-async function runPasteScript(): Promise<boolean> {
+type PasteOutcome = 'ok' | 'retryable' | 'fatal'
+
+async function runPasteScript(): Promise<PasteOutcome> {
   try {
     await execFileAsync('osascript', ['-e', PASTE_SCRIPT], { timeout: 8000 })
-    return true
+    return 'ok'
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    if (message.toLowerCase().includes('not allowed') || message.toLowerCase().includes('authorized')) {
+    const lower = message.toLowerCase()
+
+    if (lower.includes('not allowed') || lower.includes('authorized')) {
       console.error('检测到权限问题，请检查辅助功能权限')
+      return 'fatal'
     }
-    return false
+
+    // 超时意味着按键可能已经送达、只是脚本没能正常退出。此时重试会造成重复粘贴，
+    // 因此一律当作不可重试。
+    const timedOut = (error as { killed?: boolean }).killed === true || lower.includes('etimedout')
+    if (timedOut) {
+      console.error('[paste] osascript 超时，无法确认粘贴结果，放弃重试以避免重复输入')
+      return 'fatal'
+    }
+
+    return 'retryable'
   }
 }
 
@@ -49,16 +60,18 @@ export async function pasteToCursor(text: string): Promise<boolean> {
       await sleep(200)
     }
 
-    if (await runPasteScript()) {
+    const outcome = await runPasteScript()
+    if (outcome === 'ok') {
       await sleep(300)
       return true
     }
+    if (outcome === 'fatal') return false
 
     if (attempt < MAX_RETRIES - 1) {
       await sleep(800 + attempt * 300)
     }
   }
 
-  clipboard.clear()
+  // 保留剪贴板内容，失败时用户还能手动 ⌘V，不至于丢失整段转录结果。
   return false
 }
