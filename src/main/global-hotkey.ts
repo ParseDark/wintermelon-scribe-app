@@ -10,14 +10,26 @@ const CTRL_KEYCODES = new Set<number>([UiohookKey.Ctrl, UiohookKey.CtrlRight])
 let ctrlDown = false
 let slashDown = false
 let hotkeyActive = false
+let paused = false
 
 function clearKeyState(): void {
   ctrlDown = false
   slashDown = false
 }
 
+export function pauseGlobalHotkey(): void {
+  paused = true
+  clearKeyState()
+}
+
+export function resumeGlobalHotkey(): void {
+  paused = false
+}
+
 export function registerGlobalHotkey(): void {
   uIOhook.on('keydown', (event) => {
+    if (paused) return
+
     if (CTRL_KEYCODES.has(event.keycode)) ctrlDown = true
     else if (event.keycode === UiohookKey.Slash) slashDown = true
     else {

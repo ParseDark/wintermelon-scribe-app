@@ -59,6 +59,7 @@ function defaultsFromEnv(): AppConfig {
       enabled: bool(process.env.NOTIFICATION_ENABLED, true),
       soundEnabled: bool(process.env.NOTIFICATION_SOUND_ENABLED, true),
     },
+    onboarded: false,
   }
 }
 

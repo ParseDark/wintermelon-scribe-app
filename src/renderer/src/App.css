@@ -1,49 +1,89 @@
 @import 'tailwindcss';
 
-/* Radix 用 data-state="checked|unchecked" 表达开关状态，但 Tailwind v4 已经不再
-   支持 v3 那种 data-[state=checked]: 的任意值写法（写了不报错，只是静默不生成任何
-   CSS，开关会看不出开/关区别）。内置的 data-checked: 变体匹配的是属性「存在」
-   （[data-checked]），同样对不上 Radix 的取值，所以这里显式定义一对变体。 */
-@custom-variant ui-on (&[data-state='checked']);
-@custom-variant ui-off (&[data-state='unchecked']);
-
-/* shadcn 的 token 体系，但取值换成 macOS 系统色，避免默认那套偏 Web 仪表盘的观感 */
-@theme {
-  --color-background: #f5f5f7;
-  --color-foreground: #1d1d1f;
-  --color-card: #ffffff;
-  --color-card-foreground: #1d1d1f;
-  --color-muted: #f0f0f2;
-  --color-muted-foreground: #6e6e73;
-  --color-border: #d8d8dd;
-  --color-input: #ffffff;
-  --color-ring: #0071e3;
-  --color-primary: #0071e3;
-  --color-primary-foreground: #ffffff;
-  --color-destructive: #ff3b30;
-  --color-success: #34c759;
-
-  --radius-app: 12px;
+/* shadcn/ui 官方 Zinc/Neutral 主题（oklch 数值取自 shadcn 官网默认模板）。
+   --color-success 是本项目自行补充的语义色，shadcn 官方没有这个 token。
+   Dark mode 用 @media 而非 .dark class 触发——当前没有主题切换 UI，
+   加 .dark class 的机制无从触发，会变成死代码。 */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
 
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
 }
 
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.6 0.118 184.704);
+  --success-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
 @layer base {
   @media (prefers-color-scheme: dark) {
     :root {
-      --color-background: #1c1c1e;
-      --color-foreground: #f5f5f7;
-      --color-card: #2c2c2e;
-      --color-card-foreground: #f5f5f7;
-      --color-muted: #3a3a3c;
-      --color-muted-foreground: #98989d;
-      --color-border: #48484a;
-      --color-input: #3a3a3c;
-      --color-ring: #0a84ff;
-      --color-primary: #0a84ff;
-      --color-destructive: #ff453a;
-      --color-success: #30d158;
+      --background: oklch(0.145 0 0);
+      --foreground: oklch(0.985 0 0);
+      --card: oklch(0.205 0 0);
+      --card-foreground: oklch(0.985 0 0);
+      --popover: oklch(0.205 0 0);
+      --popover-foreground: oklch(0.985 0 0);
+      --primary: oklch(0.922 0 0);
+      --primary-foreground: oklch(0.205 0 0);
+      --secondary: oklch(0.269 0 0);
+      --secondary-foreground: oklch(0.985 0 0);
+      --muted: oklch(0.269 0 0);
+      --muted-foreground: oklch(0.708 0 0);
+      --accent: oklch(0.269 0 0);
+      --accent-foreground: oklch(0.985 0 0);
+      --destructive: oklch(0.704 0.191 22.216);
+      --destructive-foreground: oklch(0.985 0 0);
+      --success: oklch(0.696 0.17 162.48);
+      --success-foreground: oklch(0.145 0 0);
+      --border: oklch(1 0 0 / 10%);
+      --input: oklch(1 0 0 / 15%);
+      --ring: oklch(0.556 0 0);
     }
   }
 

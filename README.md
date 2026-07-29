@@ -1,32 +1,31 @@
-# React + TypeScript + Vite
+<div align="center">
+  <img src="https://cdn.jsdelivr.net/gh/ParseDark/wintermelon_scribe@main/assets/logo.jpg" alt="WinterMelon Scribe Logo" width="200">
+</div>
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+# 冬瓜速记 (WinterMelon Scribe)
 
-Currently, two official plugins are available:
+按住热键说话，松开自动转写并粘贴到光标处。基于 Electron + React + Tailwind 构建的本地语音输入工具。
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 功能
 
-## React Compiler
+- **实时转录**：接入阿里云 Paraformer 实时语音识别，中文场景延迟低
+- **备用转录**：SiliconFlow / Groq 整段转录兜底
+- **AI 润色**：转写后可选交给大模型整理表达
+- **历史记录**：本地保存转写历史，支持搜索、筛选、导出
+- **首次引导**：权限检测（麦克风/辅助功能）+ 快速上手
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 开发
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+pnpm install
+pnpm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## 构建
+
+```bash
+pnpm run build
+pnpm run build:mac
+```
+
+录音采样率固定为 16 kHz，识别与粘贴均在本地完成。

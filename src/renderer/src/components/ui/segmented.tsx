@@ -18,10 +18,7 @@ export function Segmented<T extends string>({
   onChange: (next: T) => void
 }): React.JSX.Element {
   return (
-    <div
-      role="radiogroup"
-      className="inline-flex w-full gap-1 rounded-lg border border-border bg-muted p-1"
-    >
+    <div role="radiogroup" className="inline-flex w-full gap-0.5 rounded-md bg-muted p-1">
       {options.map((option) => {
         const active = option.value === value
         return (
@@ -32,10 +29,10 @@ export function Segmented<T extends string>({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'flex-1 rounded-md px-3 py-1.5 text-[12px] transition-colors outline-none',
-              'focus-visible:ring-2 focus-visible:ring-ring',
+              'flex-1 rounded-sm px-3 py-1.5 text-[12px] transition-colors outline-none',
+              'focus-visible:ring-[3px] focus-visible:ring-ring/50',
               active
-                ? 'bg-card font-semibold text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.10)]'
+                ? 'bg-card font-semibold text-foreground shadow-sm'
                 : 'font-medium text-muted-foreground hover:text-foreground',
             )}
           >

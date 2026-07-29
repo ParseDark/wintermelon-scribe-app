@@ -9,6 +9,14 @@ export const IpcChannel = {
   PipelineError: 'pipeline:error',
   ConfigGet: 'config:get',
   ConfigSet: 'config:set',
+  HistoryList: 'history:list',
+  HistoryDelete: 'history:delete',
+  HistoryClear: 'history:clear',
+  PermissionsCheck: 'permissions:check',
+  PermissionsRequestAccessibility: 'permissions:request-accessibility',
+  HotkeyPause: 'hotkey:pause',
+  HotkeyResume: 'hotkey:resume',
+  PasteText: 'paste:text',
 } as const
 
 export type PipelineStage = 'recording' | 'transcribing' | 'llm-processing' | 'pasting'
@@ -42,6 +50,23 @@ export interface StreamingTranscriptPayload {
   isFinal: boolean
 }
 
+export interface HistoryEntry {
+  id: string
+  timestamp: number
+  rawText: string
+  finalText: string
+  provider: TranscriptionProviderLabel | null
+  llmApplied: boolean
+  pasteSuccess: boolean
+  success: boolean
+  errorMessage?: string
+}
+
+export interface PermissionsStatus {
+  microphone: 'not-determined' | 'granted' | 'denied' | 'restricted' | 'unknown'
+  accessibility: boolean
+}
+
 export interface AppConfig {
   transcriptionProvider: 'siliconflow' | 'groq'
   siliconflow: { apiUrl: string; apiKey: string; model: string }
@@ -66,4 +91,5 @@ export interface AppConfig {
     customPrompt: string
   }
   notification: { enabled: boolean; soundEnabled: boolean }
+  onboarded: boolean
 }

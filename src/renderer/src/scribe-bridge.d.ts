@@ -4,15 +4,25 @@ import type {
   PipelineResultPayload,
   PipelineStatusPayload,
   StreamingTranscriptPayload,
+  HistoryEntry,
+  PermissionsStatus,
 } from '../../shared/ipc'
 
 interface ScribeBridge {
-  onPipelineStatus: (callback: (payload: PipelineStatusPayload) => void) => void
-  onPipelineResult: (callback: (payload: PipelineResultPayload) => void) => void
-  onPipelineError: (callback: (payload: PipelineErrorPayload) => void) => void
-  onStreamingTranscript: (callback: (payload: StreamingTranscriptPayload) => void) => void
+  onPipelineStatus: (callback: (payload: PipelineStatusPayload) => void) => () => void
+  onPipelineResult: (callback: (payload: PipelineResultPayload) => void) => () => void
+  onPipelineError: (callback: (payload: PipelineErrorPayload) => void) => () => void
+  onStreamingTranscript: (callback: (payload: StreamingTranscriptPayload) => void) => () => void
   getConfig: () => Promise<AppConfig>
   setConfig: (partial: Partial<AppConfig>) => Promise<AppConfig>
+  listHistory: () => Promise<HistoryEntry[]>
+  deleteHistoryEntry: (id: string) => Promise<HistoryEntry[]>
+  clearHistory: () => Promise<HistoryEntry[]>
+  checkPermissions: () => Promise<PermissionsStatus>
+  requestAccessibilityAccess: () => Promise<PermissionsStatus>
+  pauseHotkey: () => Promise<void>
+  resumeHotkey: () => Promise<void>
+  pasteText: (text: string) => Promise<boolean>
 }
 
 declare global {

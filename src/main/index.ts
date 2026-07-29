@@ -1,10 +1,18 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { is } from '@electron-toolkit/utils'
-import { registerGlobalHotkey, unregisterGlobalHotkey } from './global-hotkey'
+import {
+  registerGlobalHotkey,
+  unregisterGlobalHotkey,
+  pauseGlobalHotkey,
+  resumeGlobalHotkey,
+} from './global-hotkey'
 import { initCaptionWindow } from './caption-window'
 import { initTray } from './tray'
 import { getConfig, updateConfig } from './config'
+import { initHistory, listHistory, deleteHistoryEntry, clearHistory } from './history'
+import { checkPermissions, requestAccessibilityAccess } from './permissions'
+import { pasteToCursor } from './paste'
 import { IpcChannel, type AppConfig } from '../shared/ipc'
 
 let mainWindow: BrowserWindow | null = null
@@ -12,8 +20,10 @@ let isQuitting = false
 
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
-    width: 480,
-    height: 640,
+    width: 760,
+    height: 780,
+    minWidth: 640,
+    minHeight: 560,
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
@@ -58,12 +68,24 @@ function showMainWindow(): void {
 
 ipcMain.handle(IpcChannel.ConfigGet, () => getConfig())
 ipcMain.handle(IpcChannel.ConfigSet, (_event, partial: Partial<AppConfig>) => updateConfig(partial))
+ipcMain.handle(IpcChannel.HistoryList, () => listHistory())
+ipcMain.handle(IpcChannel.HistoryDelete, (_event, id: string) => deleteHistoryEntry(id))
+ipcMain.handle(IpcChannel.HistoryClear, () => clearHistory())
+ipcMain.handle(IpcChannel.PermissionsCheck, () => checkPermissions())
+ipcMain.handle(IpcChannel.PermissionsRequestAccessibility, () => {
+  requestAccessibilityAccess()
+  return checkPermissions()
+})
+ipcMain.handle(IpcChannel.HotkeyPause, () => pauseGlobalHotkey())
+ipcMain.handle(IpcChannel.HotkeyResume, () => resumeGlobalHotkey())
+ipcMain.handle(IpcChannel.PasteText, (_event, text: string) => pasteToCursor(text))
 
 app.whenReady().then(() => {
   mainWindow = createMainWindow()
   initCaptionWindow()
   initTray(showMainWindow)
   registerGlobalHotkey()
+  initHistory()
 
   app.on('activate', () => {
     showMainWindow()

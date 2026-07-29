@@ -11,6 +11,7 @@ import {
 import { processWithLlm, isLlmConfigured } from './llm'
 import { pasteToCursor } from './paste'
 import { config } from './config'
+import { notify } from './notify'
 import {
   IpcChannel,
   type PipelineStatusPayload,
@@ -41,6 +42,7 @@ function emitStatus(stage: PipelineStatusPayload['stage'], provider?: Transcript
 
 function emitError(stage: PipelineErrorPayload['stage'], message: string): void {
   broadcast<PipelineErrorPayload>(IpcChannel.PipelineError, { stage, message })
+  notify('转录出错', message)
 }
 
 function emitStreamingTranscript(payload: StreamingTranscriptPayload): void {
@@ -142,6 +144,7 @@ export async function endRecordingAndProcess(): Promise<void> {
       llmApplied,
       pasteSuccess,
     })
+    notify(pasteSuccess ? '转写完成' : '转写完成，但粘贴失败', finalText)
   } catch (error) {
     emitError('transcribing', error instanceof Error ? error.message : String(error))
   }

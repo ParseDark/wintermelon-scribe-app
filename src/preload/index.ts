@@ -7,20 +7,38 @@ import {
   type PipelineErrorPayload,
   type StreamingTranscriptPayload,
   type AppConfig,
+  type HistoryEntry,
+  type PermissionsStatus,
 } from '../shared/ipc'
+
+function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
+  const listener = (_event: Electron.IpcRendererEvent, payload: T): void => callback(payload)
+  ipcRenderer.on(channel, listener)
+  return () => ipcRenderer.removeListener(channel, listener)
+}
 
 const scribeBridge = {
   onPipelineStatus: (callback: (payload: PipelineStatusPayload) => void) =>
-    ipcRenderer.on(IpcChannel.PipelineStatus, (_event, payload) => callback(payload)),
+    subscribe(IpcChannel.PipelineStatus, callback),
   onPipelineResult: (callback: (payload: PipelineResultPayload) => void) =>
-    ipcRenderer.on(IpcChannel.PipelineResult, (_event, payload) => callback(payload)),
+    subscribe(IpcChannel.PipelineResult, callback),
   onPipelineError: (callback: (payload: PipelineErrorPayload) => void) =>
-    ipcRenderer.on(IpcChannel.PipelineError, (_event, payload) => callback(payload)),
+    subscribe(IpcChannel.PipelineError, callback),
   onStreamingTranscript: (callback: (payload: StreamingTranscriptPayload) => void) =>
-    ipcRenderer.on(IpcChannel.StreamingTranscript, (_event, payload) => callback(payload)),
+    subscribe(IpcChannel.StreamingTranscript, callback),
   getConfig: (): Promise<AppConfig> => ipcRenderer.invoke(IpcChannel.ConfigGet),
   setConfig: (partial: Partial<AppConfig>): Promise<AppConfig> =>
     ipcRenderer.invoke(IpcChannel.ConfigSet, partial),
+  listHistory: (): Promise<HistoryEntry[]> => ipcRenderer.invoke(IpcChannel.HistoryList),
+  deleteHistoryEntry: (id: string): Promise<HistoryEntry[]> =>
+    ipcRenderer.invoke(IpcChannel.HistoryDelete, id),
+  clearHistory: (): Promise<HistoryEntry[]> => ipcRenderer.invoke(IpcChannel.HistoryClear),
+  checkPermissions: (): Promise<PermissionsStatus> => ipcRenderer.invoke(IpcChannel.PermissionsCheck),
+  requestAccessibilityAccess: (): Promise<PermissionsStatus> =>
+    ipcRenderer.invoke(IpcChannel.PermissionsRequestAccessibility),
+  pauseHotkey: (): Promise<void> => ipcRenderer.invoke(IpcChannel.HotkeyPause),
+  resumeHotkey: (): Promise<void> => ipcRenderer.invoke(IpcChannel.HotkeyResume),
+  pasteText: (text: string): Promise<boolean> => ipcRenderer.invoke(IpcChannel.PasteText, text),
 }
 
 if (process.contextIsolated) {

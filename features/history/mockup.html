@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>冬瓜速记 — History</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../shared/shadcn-tokens.css" />
+<style>
+  html, body { height: 100%; margin: 0; }
+</style>
+</head>
+<body class="h-full">
+<div class="mx-auto flex h-full max-w-[720px] flex-col">
+
+  <header class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background/85 px-6 py-3.5 backdrop-blur-xl">
+    <div class="flex items-center gap-2">
+      <div class="flex size-6 items-center justify-center rounded-md bg-primary text-[13px]">🍉</div>
+      <div class="text-[14px] font-semibold tracking-tight">冬瓜速记</div>
+    </div>
+    <div data-slot="tabs-list" class="inline-flex h-8 items-center rounded-lg bg-muted p-1 text-muted-foreground">
+      <div data-slot="tabs-trigger" class="inline-flex h-6 items-center justify-center rounded-md px-3 text-[12px] font-medium">主页</div>
+      <div data-slot="tabs-trigger" data-state="active" class="inline-flex h-6 items-center justify-center rounded-md bg-card px-3 text-[12px] font-medium text-foreground shadow-sm">历史</div>
+      <div data-slot="tabs-trigger" class="inline-flex h-6 items-center justify-center rounded-md px-3 text-[12px] font-medium">设置</div>
+    </div>
+  </header>
+
+  <!-- Toolbar + filters combined into one wide landscape card -->
+  <div class="px-6 pt-5">
+    <div data-slot="card" class="flex flex-col gap-3 rounded-xl border border-border bg-card px-6 py-4 shadow-lg">
+      <div class="flex gap-2">
+        <div class="relative flex-1">
+          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground">⌕</span>
+          <input data-slot="input" placeholder="搜索转写内容..." class="h-8 w-full rounded-md border border-input bg-input pl-8 pr-3 text-[12.5px] text-foreground shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
+        </div>
+        <button data-slot="button" data-variant="outline" class="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-[12px] font-medium shadow-xs">
+          导出 <span class="text-[9px] text-muted-foreground">▾</span>
+        </button>
+      </div>
+      <div class="flex gap-1.5 overflow-x-auto">
+        <span data-slot="badge" class="inline-flex shrink-0 items-center rounded-full border border-transparent bg-primary px-2.5 py-1 text-[11.5px] font-semibold text-primary-foreground">全部</span>
+        <span data-slot="badge" data-variant="outline" class="inline-flex shrink-0 items-center rounded-full border border-border px-2.5 py-1 text-[11.5px] font-semibold text-foreground">已润色</span>
+        <span data-slot="badge" data-variant="outline" class="inline-flex shrink-0 items-center rounded-full border border-border px-2.5 py-1 text-[11.5px] font-semibold text-foreground">仅原文</span>
+        <span data-slot="badge" data-variant="outline" class="inline-flex shrink-0 items-center rounded-full border border-border px-2.5 py-1 text-[11.5px] font-semibold text-foreground">失败</span>
+        <span data-slot="badge" data-variant="outline" class="inline-flex shrink-0 items-center rounded-full border border-border px-2.5 py-1 text-[11.5px] font-semibold text-foreground">Paraformer</span>
+        <span data-slot="badge" data-variant="outline" class="inline-flex shrink-0 items-center rounded-full border border-border px-2.5 py-1 text-[11.5px] font-semibold text-foreground">SiliconFlow</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
+
+    <div class="flex flex-col gap-2.5">
+      <div class="px-0.5 text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">今天</div>
+
+      <!-- One wide card per day, each entry is a horizontal row separated by a divider -->
+      <div data-slot="card" class="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+        <div class="flex flex-col gap-2 px-7 py-4">
+          <div class="flex items-center justify-between gap-3">
+            <span class="font-mono text-[11px] tabular-nums text-muted-foreground">14:32</span>
+            <div class="flex gap-1.5">
+              <span data-slot="badge" data-variant="secondary" class="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-secondary-foreground">Paraformer</span>
+              <span data-slot="badge" class="inline-flex items-center rounded-full bg-foreground/10 px-2 py-0.5 text-[10px] font-semibold text-foreground">已润色</span>
+            </div>
+          </div>
+          <p class="text-[13px] leading-relaxed text-card-foreground">这次迭代我们主要解决了热键状态残留的问题，另外把流式识别切换到了阿里云的方案，中文场景下延迟明显更低。</p>
+          <div class="flex items-center justify-between">
+            <button data-slot="button" data-variant="link" class="w-fit text-[11px] font-medium text-primary">查看原始识别文本</button>
+            <div class="flex gap-1.5">
+              <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-[11px] font-medium text-muted-foreground">⧉ 复制</button>
+              <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-[11px] font-medium text-muted-foreground">↩ 重新粘贴</button>
+              <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-destructive/10 px-2 text-[11px] font-medium text-destructive">删除</button>
+            </div>
+          </div>
+        </div>
+        <div data-slot="separator" class="h-px bg-border"></div>
+        <div class="flex items-center gap-4 px-7 py-4">
+          <span class="w-16 shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">11:07</span>
+          <p class="flex-1 truncate text-[13px] text-card-foreground">帮我把这几个 API 的参数整理成一张表，顺便标注哪些是必填项。</p>
+          <span data-slot="badge" data-variant="secondary" class="inline-flex shrink-0 items-center rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-secondary-foreground">Paraformer</span>
+          <div class="flex shrink-0 gap-1.5">
+            <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-[11px] font-medium text-muted-foreground">⧉ 复制</button>
+            <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-destructive/10 px-2 text-[11px] font-medium text-destructive">删除</button>
+          </div>
+        </div>
+        <div data-slot="separator" class="h-px bg-border"></div>
+        <div class="flex items-center gap-4 px-7 py-4">
+          <span class="w-16 shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">09:48</span>
+          <p class="flex-1 truncate text-[13px] italic text-muted-foreground">未识别到有效内容，可能是录音时长过短</p>
+          <span data-slot="badge" data-variant="destructive" class="inline-flex shrink-0 items-center rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive">转录失败</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2.5">
+      <div class="px-0.5 text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">昨天</div>
+
+      <div data-slot="card" class="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+        <div class="flex flex-col gap-2 px-7 py-4">
+          <div class="flex items-center justify-between gap-3">
+            <span class="font-mono text-[11px] tabular-nums text-muted-foreground">20:15</span>
+            <div class="flex gap-1.5">
+              <span data-slot="badge" data-variant="secondary" class="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-secondary-foreground">SiliconFlow</span>
+              <span data-slot="badge" class="inline-flex items-center rounded-full bg-foreground/10 px-2 py-0.5 text-[10px] font-semibold text-foreground">已润色</span>
+            </div>
+          </div>
+          <p class="text-[13px] leading-relaxed text-card-foreground">Let's ship the paraformer migration first, then circle back to cleaning up the settings UI next week.</p>
+          <div class="flex items-center justify-between">
+            <button data-slot="button" data-variant="link" class="w-fit text-[11px] font-medium text-primary">查看原始识别文本</button>
+            <div class="flex gap-1.5">
+              <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-[11px] font-medium text-muted-foreground">⧉ 复制</button>
+              <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-[11px] font-medium text-muted-foreground">↩ 重新粘贴</button>
+              <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-destructive/10 px-2 text-[11px] font-medium text-destructive">删除</button>
+            </div>
+          </div>
+        </div>
+        <div data-slot="separator" class="h-px bg-border"></div>
+        <div class="flex flex-col gap-2 px-7 py-4">
+          <div class="flex items-center justify-between gap-3">
+            <span class="font-mono text-[11px] tabular-nums text-muted-foreground">15:02</span>
+            <div class="flex gap-1.5">
+              <span data-slot="badge" data-variant="secondary" class="inline-flex items-center rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-secondary-foreground">Paraformer</span>
+              <span data-slot="badge" class="inline-flex items-center rounded-full bg-foreground/10 px-2 py-0.5 text-[10px] font-semibold text-foreground">已润色</span>
+            </div>
+          </div>
+          <p class="text-[13px] leading-relaxed text-card-foreground">周五之前把这版设计稿发给团队看一下，记得附上头脑风暴时讨论的几个模块划分。</p>
+          <div class="flex items-center justify-between">
+            <button data-slot="button" data-variant="link" class="w-fit text-[11px] font-medium text-primary">查看原始识别文本</button>
+            <div class="flex gap-1.5">
+              <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-[11px] font-medium text-muted-foreground">⧉ 复制</button>
+              <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-muted px-2 text-[11px] font-medium text-muted-foreground">↩ 重新粘贴</button>
+              <button data-slot="button" data-variant="ghost" data-size="sm" class="inline-flex h-6 items-center gap-1 rounded-md bg-destructive/10 px-2 text-[11px] font-medium text-destructive">删除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="pb-2 text-center text-[11px] text-muted-foreground">仅显示最近 30 天记录 · 数据保存在本地</p>
+  </div>
+</div>
+</body>
+</html>
