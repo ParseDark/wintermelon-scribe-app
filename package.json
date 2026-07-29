@@ -1,7 +1,8 @@
 {
   "name": "wintermelon-scribe-app",
+  "productName": "冬瓜速记",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "main": "./out/main/index.js",
   "scripts": {
@@ -10,6 +11,20 @@
     "lint": "oxlint",
     "preview": "electron-vite preview",
     "build:mac": "npm run build && electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.parsedark.wintermelon-scribe",
+    "productName": "冬瓜速记",
+    "icon": "build/icon.icns",
+    "files": ["out/**/*"],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.icns",
+      "target": ["dmg", "zip"]
+    },
+    "directories": {
+      "output": "release"
+    }
   },
   "dependencies": {
     "@electron-toolkit/preload": "3.0.1",
