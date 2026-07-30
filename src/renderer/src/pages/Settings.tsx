@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, RefreshCw } from 'lucide-react'
 import type { AppConfig } from '../../../shared/ipc'
+import { HotkeyRecorder } from '../components/HotkeyRecorder'
 import { Button } from '../components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/card'
 import { Field, Row } from '../components/ui/field'
@@ -306,10 +307,10 @@ export function Settings({
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 pt-0">
-            <div className="flex items-center gap-2 rounded-lg bg-muted px-4 py-3 font-mono text-[14px] font-semibold w-fit">
-              ⌃ + /
-            </div>
-            <p className="text-[11.5px] text-muted-foreground">暂不支持自定义快捷键，敬请期待。</p>
+            <HotkeyRecorder
+              value={config.hotkey}
+              onChange={(hotkey) => patch({ hotkey })}
+            />
           </CardContent>
         </Card>
       )}

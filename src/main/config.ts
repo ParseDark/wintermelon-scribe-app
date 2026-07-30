@@ -3,6 +3,7 @@ import { config as loadDotenv } from 'dotenv'
 import { join } from 'node:path'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import type { AppConfig } from '../shared/ipc'
+import { DEFAULT_HOTKEY, isModifier, validateHotkey, type Hotkey } from '../shared/hotkey'
 
 const envPath = join(app.getAppPath(), '.env')
 if (existsSync(envPath)) {
@@ -57,6 +58,7 @@ function defaultsFromEnv(): AppConfig {
       enabled: bool(process.env.NOTIFICATION_ENABLED, true),
       soundEnabled: bool(process.env.NOTIFICATION_SOUND_ENABLED, true),
     },
+    hotkey: DEFAULT_HOTKEY,
     onboarded: false,
   }
 }
@@ -78,10 +80,26 @@ function readPersistedConfig(): AppConfig {
       streaming: { ...defaults.streaming, ...persisted.streaming },
       llm: pickLlm({ ...defaults.llm, ...persisted.llm }),
       notification: { ...defaults.notification, ...persisted.notification },
+      // 配置文件可能是手改的或来自更早的版本，存着一个不合法（甚至根本触发不了）
+      // 的组合。这里兜回默认值，避免热键静默失效、用户完全找不到原因。
+      hotkey: sanitizeHotkey(persisted.hotkey),
     }
   } catch {
     return defaults
   }
+}
+
+function sanitizeHotkey(value: unknown): Hotkey {
+  if (!value || typeof value !== 'object') return DEFAULT_HOTKEY
+  const candidate = value as Partial<Hotkey>
+  if (typeof candidate.key !== 'string' || !Array.isArray(candidate.modifiers)) {
+    return DEFAULT_HOTKEY
+  }
+  const hotkey: Hotkey = {
+    key: candidate.key,
+    modifiers: candidate.modifiers.filter(isModifier),
+  }
+  return validateHotkey(hotkey).ok ? hotkey : DEFAULT_HOTKEY
 }
 
 // 老版本存过 temperature / maxTokens，现在不再传给服务端。只按当前字段取值，
@@ -117,6 +135,9 @@ export function updateConfig(partial: Partial<AppConfig>): AppConfig {
     streaming: { ...config.streaming, ...partial.streaming },
     llm: { ...config.llm, ...partial.llm },
     notification: { ...config.notification, ...partial.notification },
+    // hotkey 整体替换而不是浅合并：修饰键数组按「新值覆盖」语义处理，
+    // 合并会让"从 ⌃⇧A 改成 ⌃A"这种减少修饰键的操作改不掉。
+    hotkey: partial.hotkey ? sanitizeHotkey(partial.hotkey) : config.hotkey,
   }
   Object.assign(config, merged)
   writePersistedConfig(config)

@@ -1,3 +1,5 @@
+import type { Hotkey } from './hotkey'
+
 export const IpcChannel = {
   RecordingStart: 'recording:start',
   RecordingStop: 'recording:stop',
@@ -97,5 +99,6 @@ export interface AppConfig {
     customPrompt: string
   }
   notification: { enabled: boolean; soundEnabled: boolean }
+  hotkey: Hotkey
   onboarded: boolean
 }
