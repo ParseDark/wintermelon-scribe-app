@@ -31,11 +31,13 @@ function StepLabel({ step, title }: { step: Step; title: string }): React.JSX.El
 export function Onboarding({
   config,
   onComplete,
+  initialStep = 1,
 }: {
   config: AppConfig
   onComplete: (next: AppConfig) => void
+  initialStep?: Step
 }): React.JSX.Element {
-  const [step, setStep] = useState<Step>(1)
+  const [step, setStep] = useState<Step>(initialStep)
   const [dashscopeApiKey, setDashscopeApiKey] = useState(config.streaming.dashscopeApiKey)
   const [permissions, setPermissions] = useState<PermissionsStatus | null>(null)
   const [keyTestState, setKeyTestState] = useState<'idle' | 'checking' | 'ok' | 'bad'>('idle')
@@ -62,8 +64,15 @@ export function Onboarding({
   }
 
   async function handleFinish(): Promise<void> {
+    const key = dashscopeApiKey.trim()
     const saved = await window.scribeBridge.setConfig({
-      streaming: { ...config.streaming, dashscopeApiKey },
+      streaming: {
+        ...config.streaming,
+        dashscopeApiKey: key,
+        // 用户在引导里填了 key 就说明想用流式识别，直接打开开关。
+        // 否则 enabled 可能还是 .env / 上次设置里的 false，key 填了也不生效。
+        enabled: key ? true : config.streaming.enabled,
+      },
       onboarded: true,
     })
     onComplete(saved)
@@ -119,8 +128,17 @@ export function Onboarding({
                 </div>
                 {permissions?.microphone === 'granted' ? (
                   <Badge variant="success">已授权</Badge>
+                ) : permissions ? (
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      setPermissions(await window.scribeBridge.requestMicrophoneAccess())
+                    }}
+                  >
+                    去授权
+                  </Button>
                 ) : (
-                  <Badge variant="outline">{permissions ? '未授权' : '检测中...'}</Badge>
+                  <Badge variant="outline">检测中...</Badge>
                 )}
               </div>
               <div className="flex items-center justify-between rounded-lg bg-muted px-3.5 py-2.5">
@@ -207,7 +225,16 @@ export function Onboarding({
                 下一步
               </Button>
             </div>
-            <Button variant="link" className="text-muted-foreground" onClick={() => setStep(4)}>
+            <Button
+              variant="link"
+              className="text-muted-foreground"
+              onClick={() => {
+                // 跳过即放弃本次输入，恢复成已保存的值——重新进引导（例如权限被
+                // 撤销）时不能把用户原本可用的 key 清掉。
+                setDashscopeApiKey(config.streaming.dashscopeApiKey)
+                setStep(4)
+              }}
+            >
               暂时跳过，稍后在设置中配置
             </Button>
           </Card>

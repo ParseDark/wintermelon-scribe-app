@@ -11,7 +11,11 @@ import { initCaptionWindow } from './caption-window'
 import { initTray } from './tray'
 import { getConfig, updateConfig } from './config'
 import { initHistory, listHistory, deleteHistoryEntry, clearHistory } from './history'
-import { checkPermissions, requestAccessibilityAccess } from './permissions'
+import {
+  checkPermissions,
+  requestAccessibilityAccess,
+  requestMicrophoneAccess,
+} from './permissions'
 import { pasteToCursor } from './paste'
 import { IpcChannel, type AppConfig } from '../shared/ipc'
 
@@ -74,6 +78,10 @@ ipcMain.handle(IpcChannel.HistoryClear, () => clearHistory())
 ipcMain.handle(IpcChannel.PermissionsCheck, () => checkPermissions())
 ipcMain.handle(IpcChannel.PermissionsRequestAccessibility, () => {
   requestAccessibilityAccess()
+  return checkPermissions()
+})
+ipcMain.handle(IpcChannel.PermissionsRequestMicrophone, async () => {
+  await requestMicrophoneAccess()
   return checkPermissions()
 })
 ipcMain.handle(IpcChannel.HotkeyPause, () => pauseGlobalHotkey())

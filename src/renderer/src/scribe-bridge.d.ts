@@ -20,6 +20,7 @@ interface ScribeBridge {
   clearHistory: () => Promise<HistoryEntry[]>
   checkPermissions: () => Promise<PermissionsStatus>
   requestAccessibilityAccess: () => Promise<PermissionsStatus>
+  requestMicrophoneAccess: () => Promise<PermissionsStatus>
   pauseHotkey: () => Promise<void>
   resumeHotkey: () => Promise<void>
   pasteText: (text: string) => Promise<boolean>

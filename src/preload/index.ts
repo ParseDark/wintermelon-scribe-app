@@ -36,6 +36,8 @@ const scribeBridge = {
   checkPermissions: (): Promise<PermissionsStatus> => ipcRenderer.invoke(IpcChannel.PermissionsCheck),
   requestAccessibilityAccess: (): Promise<PermissionsStatus> =>
     ipcRenderer.invoke(IpcChannel.PermissionsRequestAccessibility),
+  requestMicrophoneAccess: (): Promise<PermissionsStatus> =>
+    ipcRenderer.invoke(IpcChannel.PermissionsRequestMicrophone),
   pauseHotkey: (): Promise<void> => ipcRenderer.invoke(IpcChannel.HotkeyPause),
   resumeHotkey: (): Promise<void> => ipcRenderer.invoke(IpcChannel.HotkeyResume),
   pasteText: (text: string): Promise<boolean> => ipcRenderer.invoke(IpcChannel.PasteText, text),

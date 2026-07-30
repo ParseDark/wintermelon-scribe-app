@@ -14,6 +14,7 @@ export const IpcChannel = {
   HistoryClear: 'history:clear',
   PermissionsCheck: 'permissions:check',
   PermissionsRequestAccessibility: 'permissions:request-accessibility',
+  PermissionsRequestMicrophone: 'permissions:request-microphone',
   HotkeyPause: 'hotkey:pause',
   HotkeyResume: 'hotkey:resume',
   PasteText: 'paste:text',
