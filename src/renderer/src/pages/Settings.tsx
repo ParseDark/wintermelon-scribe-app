@@ -61,8 +61,8 @@ export function Settings({
   const streaming = config.streaming
   const mode: TranscriptionMode = streaming.enabled ? 'fast' : 'standard'
   const streamingKeyMissing = streaming.enabled && !streaming.dashscopeApiKey
-  const batchKey =
-    config.transcriptionProvider === 'siliconflow' ? config.siliconflow.apiKey : config.groq.apiKey
+  const isSiliconflow = config.transcriptionProvider === 'siliconflow'
+  const batchKey = isSiliconflow ? config.siliconflow.apiKey : config.groq.apiKey
   const batchKeyMissing = !batchKey
 
   return (
@@ -116,7 +116,7 @@ export function Settings({
               />
             </CardHeader>
             {mode === 'fast' && (
-              <CardContent className="grid grid-cols-2 gap-5 pt-0">
+              <CardContent className="flex flex-col gap-4 pt-0">
                 <Field
                   label="DashScope API Key"
                   error={streamingKeyMissing ? '未配置密钥，将自动改用普通模式转录' : undefined}
@@ -130,14 +130,11 @@ export function Settings({
                     }
                   />
                 </Field>
-                <Field label="模型" hint="默认 paraformer-realtime-v2">
-                  <Input
-                    value={streaming.paraformerModel}
-                    spellCheck={false}
-                    onChange={(e) =>
-                      patch({ streaming: { ...streaming, paraformerModel: e.target.value } })
-                    }
-                  />
+                {/* 与普通模式一致：模型固定，只做展示。 */}
+                <Field label="模型" hint="由所选服务决定，无需修改">
+                  <div className="rounded-md border border-border bg-muted px-3 py-2 font-mono text-[12.5px] text-muted-foreground">
+                    {streaming.paraformerModel}
+                  </div>
                 </Field>
               </CardContent>
             )}
@@ -153,75 +150,45 @@ export function Settings({
                     : '当前由它承担全部转录工作。'}
                 </CardDescription>
               </div>
-            <Segmented<BatchProvider>
-              value={config.transcriptionProvider}
-              onChange={(transcriptionProvider) => patch({ transcriptionProvider })}
-              options={[
-                { value: 'siliconflow', label: 'SiliconFlow' },
-                { value: 'groq', label: 'Groq' },
-              ]}
-            />
-          </CardHeader>
-          <CardContent className="flex items-end gap-4 pt-0">
-            {config.transcriptionProvider === 'siliconflow' ? (
-              <>
-                <Field
-                  label="SiliconFlow API Key"
-                  error={
-                    batchKeyMissing
-                      ? mode === 'fast'
-                        ? '未配置密钥，快速模式失败时将无法兜底'
-                        : '未配置密钥，当前无法转录'
-                      : undefined
+              <Segmented<BatchProvider>
+                value={config.transcriptionProvider}
+                onChange={(transcriptionProvider) => patch({ transcriptionProvider })}
+                options={[
+                  { value: 'siliconflow', label: 'SiliconFlow' },
+                  { value: 'groq', label: 'Groq' },
+                ]}
+              />
+            </CardHeader>
+            {/* 两个 provider 只差 key 字段和 placeholder，模型固定不可改，
+                所以合成一份表单，不再按 provider 分支复制整块 JSX。 */}
+            <CardContent className="flex flex-col gap-4 pt-0">
+              <Field
+                label={isSiliconflow ? 'SiliconFlow API Key' : 'Groq API Key'}
+                error={
+                  batchKeyMissing
+                    ? mode === 'fast'
+                      ? '未配置密钥，快速模式失败时将无法兜底'
+                      : '未配置密钥，当前无法转录'
+                    : undefined
+                }
+              >
+                <SecretInput
+                  value={batchKey}
+                  invalid={batchKeyMissing}
+                  placeholder={isSiliconflow ? 'sk-...' : 'gsk_...'}
+                  onValueChange={(apiKey) =>
+                    isSiliconflow
+                      ? patch({ siliconflow: { ...config.siliconflow, apiKey } })
+                      : patch({ groq: { ...config.groq, apiKey } })
                   }
-                >
-                  <SecretInput
-                    value={config.siliconflow.apiKey}
-                    invalid={batchKeyMissing}
-                    placeholder="sk-..."
-                    onValueChange={(apiKey) =>
-                      patch({ siliconflow: { ...config.siliconflow, apiKey } })
-                    }
-                  />
-                </Field>
-                <Field label="模型">
-                  <Input
-                    value={config.siliconflow.model}
-                    spellCheck={false}
-                    onChange={(e) =>
-                      patch({ siliconflow: { ...config.siliconflow, model: e.target.value } })
-                    }
-                  />
-                </Field>
-              </>
-            ) : (
-              <>
-                <Field
-                  label="Groq API Key"
-                  error={
-                    batchKeyMissing
-                      ? mode === 'fast'
-                        ? '未配置密钥，快速模式失败时将无法兜底'
-                        : '未配置密钥，当前无法转录'
-                      : undefined
-                  }
-                >
-                  <SecretInput
-                    value={config.groq.apiKey}
-                    invalid={batchKeyMissing}
-                    placeholder="gsk_..."
-                    onValueChange={(apiKey) => patch({ groq: { ...config.groq, apiKey } })}
-                  />
-                </Field>
-                <Field label="模型">
-                  <Input
-                    value={config.groq.model}
-                    spellCheck={false}
-                    onChange={(e) => patch({ groq: { ...config.groq, model: e.target.value } })}
-                  />
-                </Field>
-              </>
-            )}
+                />
+              </Field>
+              {/* 模型由所选 provider 决定，用户改了只会调用到不存在的模型，因此只做展示。 */}
+              <Field label="模型" hint="由所选服务决定，无需修改">
+                <div className="rounded-md border border-border bg-muted px-3 py-2 font-mono text-[12.5px] text-muted-foreground">
+                  {isSiliconflow ? config.siliconflow.model : config.groq.model}
+                </div>
+              </Field>
             </CardContent>
           </Card>
         </>
