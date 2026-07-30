@@ -10,11 +10,14 @@ import { Switch } from '../components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs'
 
 type BatchProvider = AppConfig['transcriptionProvider']
-type Category = 'streaming' | 'batch' | 'llm' | 'hotkey' | 'notification' | 'about'
+type Category = 'transcription' | 'llm' | 'hotkey' | 'notification' | 'about'
+
+// 快速 = 流式（边说边出字），普通 = 整段上传后一次性转写。
+// 对应 config.streaming.enabled，只是不再把「实时/备用」这套内部概念暴露给用户。
+type TranscriptionMode = 'fast' | 'standard'
 
 const CATEGORIES: { value: Category; label: string; icon: string }[] = [
-  { value: 'streaming', label: '实时转录', icon: '🎙️' },
-  { value: 'batch', label: '备用转录', icon: '📦' },
+  { value: 'transcription', label: '转录', icon: '🎙️' },
   { value: 'llm', label: 'AI 润色', icon: '🤖' },
   { value: 'hotkey', label: '快捷键', icon: '⌨️' },
   { value: 'notification', label: '通知', icon: '🔔' },
@@ -28,7 +31,7 @@ export function Settings({
   config: AppConfig
   onConfigChange: (next: AppConfig) => void
 }): React.JSX.Element {
-  const [category, setCategory] = useState<Category>('streaming')
+  const [category, setCategory] = useState<Category>('transcription')
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -56,6 +59,7 @@ export function Settings({
   }
 
   const streaming = config.streaming
+  const mode: TranscriptionMode = streaming.enabled ? 'fast' : 'standard'
   const streamingKeyMissing = streaming.enabled && !streaming.dashscopeApiKey
   const batchKey =
     config.transcriptionProvider === 'siliconflow' ? config.siliconflow.apiKey : config.groq.apiKey
@@ -88,58 +92,67 @@ export function Settings({
         </div>
       </div>
 
-      {category === 'streaming' && (
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>启用实时转录</CardTitle>
-              <CardDescription>边说边出字，松开热键即可粘贴。这是默认使用的转录方式。</CardDescription>
-            </div>
-            <Switch
-              checked={streaming.enabled}
-              onCheckedChange={(checked) => patch({ streaming: { ...streaming, enabled: checked } })}
-            />
-          </CardHeader>
-          {streaming.enabled && (
-            <CardContent className="grid grid-cols-2 gap-5 pt-0">
-              <Field
-                label="DashScope API Key"
-                error={streamingKeyMissing ? '未配置密钥，实时转录将回退到备用引擎' : undefined}
-              >
-                <SecretInput
-                  value={streaming.dashscopeApiKey}
-                  invalid={streamingKeyMissing}
-                  placeholder="sk-..."
-                  onValueChange={(dashscopeApiKey) =>
-                    patch({ streaming: { ...streaming, dashscopeApiKey } })
-                  }
-                />
-              </Field>
-              <Field label="模型" hint="默认 paraformer-realtime-v2">
-                <Input
-                  value={streaming.paraformerModel}
-                  spellCheck={false}
-                  onChange={(e) =>
-                    patch({ streaming: { ...streaming, paraformerModel: e.target.value } })
-                  }
-                />
-              </Field>
-            </CardContent>
-          )}
-        </Card>
-      )}
+      {category === 'transcription' && (
+        <>
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>转录模式</CardTitle>
+                <CardDescription>
+                  {mode === 'fast'
+                    ? '快速：边说边出字，松开热键立即粘贴，延迟最低。'
+                    : '普通：录完整段后一次性转写，速度稍慢但对长句更稳。'}
+                </CardDescription>
+              </div>
+              <Segmented<TranscriptionMode>
+                value={mode}
+                onChange={(next) =>
+                  patch({ streaming: { ...streaming, enabled: next === 'fast' } })
+                }
+                options={[
+                  { value: 'fast', label: '快速' },
+                  { value: 'standard', label: '普通' },
+                ]}
+              />
+            </CardHeader>
+            {mode === 'fast' && (
+              <CardContent className="grid grid-cols-2 gap-5 pt-0">
+                <Field
+                  label="DashScope API Key"
+                  error={streamingKeyMissing ? '未配置密钥，将自动改用普通模式转录' : undefined}
+                >
+                  <SecretInput
+                    value={streaming.dashscopeApiKey}
+                    invalid={streamingKeyMissing}
+                    placeholder="sk-..."
+                    onValueChange={(dashscopeApiKey) =>
+                      patch({ streaming: { ...streaming, dashscopeApiKey } })
+                    }
+                  />
+                </Field>
+                <Field label="模型" hint="默认 paraformer-realtime-v2">
+                  <Input
+                    value={streaming.paraformerModel}
+                    spellCheck={false}
+                    onChange={(e) =>
+                      patch({ streaming: { ...streaming, paraformerModel: e.target.value } })
+                    }
+                  />
+                </Field>
+              </CardContent>
+            )}
+          </Card>
 
-      {category === 'batch' && (
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>备用转录</CardTitle>
-              <CardDescription>
-                {streaming.enabled
-                  ? '仅在实时转录不可用或失败时启用，整段录音上传后一次性转写。'
-                  : '实时转录已关闭，当前由它承担全部转录工作。'}
-              </CardDescription>
-            </div>
+          <Card>
+            <CardHeader>
+              <div>
+                <CardTitle>{mode === 'fast' ? '普通模式引擎' : '转录引擎'}</CardTitle>
+                <CardDescription>
+                  {mode === 'fast'
+                    ? '快速模式不可用或中途失败时，自动用它兜底，因此建议一并配置。'
+                    : '当前由它承担全部转录工作。'}
+                </CardDescription>
+              </div>
             <Segmented<BatchProvider>
               value={config.transcriptionProvider}
               onChange={(transcriptionProvider) => patch({ transcriptionProvider })}
@@ -156,8 +169,8 @@ export function Settings({
                   label="SiliconFlow API Key"
                   error={
                     batchKeyMissing
-                      ? streaming.enabled
-                        ? '未配置密钥，实时转录失败时将无法兜底'
+                      ? mode === 'fast'
+                        ? '未配置密钥，快速模式失败时将无法兜底'
                         : '未配置密钥，当前无法转录'
                       : undefined
                   }
@@ -187,8 +200,8 @@ export function Settings({
                   label="Groq API Key"
                   error={
                     batchKeyMissing
-                      ? streaming.enabled
-                        ? '未配置密钥，实时转录失败时将无法兜底'
+                      ? mode === 'fast'
+                        ? '未配置密钥，快速模式失败时将无法兜底'
                         : '未配置密钥，当前无法转录'
                       : undefined
                   }
@@ -209,8 +222,9 @@ export function Settings({
                 </Field>
               </>
             )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </>
       )}
 
       {category === 'llm' && (

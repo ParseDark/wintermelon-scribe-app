@@ -7,20 +7,30 @@ import { pipelineEvents } from './pipeline'
 let captionWindow: BrowserWindow | null = null
 let hideTimer: ReturnType<typeof setTimeout> | null = null
 
-const WINDOW_WIDTH = 460
+// 胶囊最宽可占屏幕工作区的 70%。窗口本身按这个上限铺开，胶囊在其中居中并
+// 随文字长度自适应（见 caption.css 的 max-width: 100%），因此窗口宽度只是
+// 「可生长的上限」，不是胶囊的实际视觉宽度。
+const MAX_WIDTH_RATIO = 0.7
+// 文字很短时也不至于窄到放不下图标 + 一两个字。
+const MIN_WINDOW_WIDTH = 460
 // 比胶囊本体高一截，留给发光描边、弹入时的位移和缩放，否则会被窗口边缘裁掉。
 const WINDOW_HEIGHT = 88
 const BOTTOM_MARGIN = 104
 
+function captionWindowWidth(workAreaWidth: number): number {
+  return Math.max(MIN_WINDOW_WIDTH, Math.round(workAreaWidth * MAX_WIDTH_RATIO))
+}
+
 function createCaptionWindow(): BrowserWindow {
   const { workArea } = screen.getPrimaryDisplay()
-  const x = Math.round(workArea.x + (workArea.width - WINDOW_WIDTH) / 2)
+  const windowWidth = captionWindowWidth(workArea.width)
+  const x = Math.round(workArea.x + (workArea.width - windowWidth) / 2)
   const y = Math.round(workArea.y + workArea.height - WINDOW_HEIGHT - BOTTOM_MARGIN)
 
   const win = new BrowserWindow({
     x,
     y,
-    width: WINDOW_WIDTH,
+    width: windowWidth,
     height: WINDOW_HEIGHT,
     show: false,
     frame: false,

@@ -78,7 +78,7 @@ export function Home({
         <div className="grid grid-cols-3 gap-6 px-7 py-5">
           <div className="flex flex-col gap-1">
             <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-              实时引擎
+              快速模式
             </span>
             <span className="flex items-center gap-1.5 text-[13px] font-semibold">
               <span className={`size-1.5 rounded-full ${streamingOk ? 'bg-success' : 'bg-destructive'}`} />
@@ -87,7 +87,7 @@ export function Home({
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-              备用引擎
+              普通模式
             </span>
             <span className="flex items-center gap-1.5 text-[13px] font-semibold">
               <span className={`size-1.5 rounded-full ${batchOk ? 'bg-success' : 'bg-destructive'}`} />

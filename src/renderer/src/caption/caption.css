@@ -30,7 +30,9 @@ body,
   gap: 10px;
   padding: 13px 18px 13px 16px;
   border-radius: 999px;
-  max-width: 400px;
+  /* 上限由窗口宽度决定（主进程按屏幕工作区 70% 创建），这里跟满即可；
+     留出 24px 给发光描边和弹入时的缩放，避免贴到窗口边缘被裁。 */
+  max-width: calc(100% - 24px);
   color: rgba(255, 255, 255, 0.96);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
   font-size: 14px;
