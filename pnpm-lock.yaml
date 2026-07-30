@@ -14,6 +14,13 @@ importers:
       '@electron-toolkit/utils':
         specifier: 3.0.0
         version: 3.0.0(electron@43.2.0)
+      dotenv:
+        specifier: ^17.4.2
+        version: 17.4.2
+      uiohook-napi:
+        specifier: ^1.5.5
+        version: 1.5.5
+    devDependencies:
       '@radix-ui/react-label':
         specifier: ^2.1.15
         version: 2.1.15(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -35,34 +42,6 @@ importers:
       '@tailwindcss/vite':
         specifier: '4'
         version: 4.3.3(vite@7.3.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0))
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
-      dotenv:
-        specifier: ^17.4.2
-        version: 17.4.2
-      lucide-react:
-        specifier: ^1.27.0
-        version: 1.27.0(react@19.2.8)
-      react:
-        specifier: ^19.2.7
-        version: 19.2.8
-      react-dom:
-        specifier: ^19.2.7
-        version: 19.2.8(react@19.2.8)
-      tailwind-merge:
-        specifier: ^3.6.0
-        version: 3.6.0
-      tailwindcss:
-        specifier: '4'
-        version: 4.3.3
-      uiohook-napi:
-        specifier: ^1.5.5
-        version: 1.5.5
-    devDependencies:
       '@types/node':
         specifier: ^24.13.2
         version: 24.13.3
@@ -75,6 +54,12 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^4.7.0
         version: 4.7.0(vite@7.3.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0))
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
       electron:
         specifier: ^43.2.0
         version: 43.2.0
@@ -84,9 +69,24 @@ importers:
       electron-vite:
         specifier: ^5.0.0
         version: 5.0.0(vite@7.3.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0))
+      lucide-react:
+        specifier: ^1.27.0
+        version: 1.27.0(react@19.2.8)
       oxlint:
         specifier: ^1.71.0
         version: 1.76.0
+      react:
+        specifier: ^19.2.7
+        version: 19.2.8
+      react-dom:
+        specifier: ^19.2.7
+        version: 19.2.8(react@19.2.8)
+      tailwind-merge:
+        specifier: ^3.6.0
+        version: 3.6.0
+      tailwindcss:
+        specifier: '4'
+        version: 4.3.3
       typescript:
         specifier: ~6.0.2
         version: 6.0.3

@@ -7,9 +7,10 @@ import { pipelineEvents } from './pipeline'
 let captionWindow: BrowserWindow | null = null
 let hideTimer: ReturnType<typeof setTimeout> | null = null
 
-const WINDOW_WIDTH = 440
-const WINDOW_HEIGHT = 72
-const BOTTOM_MARGIN = 110
+const WINDOW_WIDTH = 460
+// 比胶囊本体高一截，留给发光描边、弹入时的位移和缩放，否则会被窗口边缘裁掉。
+const WINDOW_HEIGHT = 88
+const BOTTOM_MARGIN = 104
 
 function createCaptionWindow(): BrowserWindow {
   const { workArea } = screen.getPrimaryDisplay()
@@ -36,6 +37,9 @@ function createCaptionWindow(): BrowserWindow {
     webPreferences: {
       preload: join(__dirname, '../preload/index.mjs'),
       sandbox: false,
+      // 浮窗永远不获得焦点（showInactive + focusable:false），默认的后台节流会把
+      // requestAnimationFrame 降频甚至挂起，打字机和光环动画会卡住，必须关掉。
+      backgroundThrottling: false,
     },
   })
 

@@ -8,85 +8,350 @@ body,
 }
 
 .caption-root {
+  --accent: #7c8cff;
+  --accent-2: #22d3ee;
+  --rec: #ff5f57;
+
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100vw;
   height: 100vh;
+  /* 发光边框会溢出胶囊本体，容器不能裁掉它 */
+  overflow: visible;
 }
 
+/* ---------------------------------- 胶囊本体 --------------------------------- */
+
 .caption-pill {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 24px;
+  padding: 13px 18px 13px 16px;
   border-radius: 999px;
-  background: rgba(28, 28, 30, 0.72);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  color: #fff;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
+  max-width: 400px;
+  color: rgba(255, 255, 255, 0.96);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
   font-size: 14px;
   font-weight: 500;
+  letter-spacing: 0.01em;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 400px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-  animation: caption-fade-in 0.18s ease-out;
+
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0)) padding-box,
+    rgba(22, 22, 26, 0.74) padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow:
+    0 12px 32px -8px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  animation: caption-pop-in 0.34s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+/* 旋转的渐变光环。用 mask 只留下 1.5px 的边，形成"流光描边"。 */
+.caption-glow {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--glow-angle, 0deg),
+    transparent 0deg,
+    var(--accent) 70deg,
+    var(--accent-2) 130deg,
+    transparent 210deg,
+    transparent 360deg
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+/* 只在"进行中"的状态转光环，结果/错误态是静止的，避免一直闪 */
+.caption-pill--listening .caption-glow,
+.caption-pill--streaming .caption-glow,
+.caption-pill--stage .caption-glow {
+  opacity: 0.9;
+  animation: caption-glow-spin 2.6s linear infinite;
+}
+
+.caption-pill--result {
+  border-color: rgba(74, 222, 128, 0.28);
+  box-shadow:
+    0 12px 32px -8px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(74, 222, 128, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .caption-pill--error {
-  background: rgba(120, 30, 30, 0.78);
+  background: rgba(58, 20, 22, 0.8) padding-box;
+  border-color: rgba(248, 113, 113, 0.35);
 }
 
+/* --------------------------------- 左侧指示器 -------------------------------- */
+
+.caption-lead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+/* 录音/流式：跳动的声波条 */
+.caption-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 16px;
+}
+
+.caption-wave i {
+  display: block;
+  width: 2.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(to top, var(--rec), #ff9f7a);
+  transform-origin: center;
+  animation: caption-wave 0.9s ease-in-out infinite;
+}
+
+.caption-wave i:nth-child(1) {
+  animation-delay: -0.6s;
+}
+.caption-wave i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.caption-wave i:nth-child(3) {
+  animation-delay: -0.75s;
+}
+.caption-wave i:nth-child(4) {
+  animation-delay: -0.15s;
+}
+
+/* 识别/润色/粘贴：细圆环 spinner */
+.caption-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  border-top-color: var(--accent-2);
+  animation: caption-spin 0.7s linear infinite;
+}
+
+.caption-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(74, 222, 128, 0.18);
+  color: #4ade80;
+  font-size: 10px;
+  font-weight: 700;
+  animation: caption-stamp 0.36s cubic-bezier(0.22, 1.5, 0.36, 1) both;
+}
+
+.caption-warn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(248, 113, 113, 0.22);
+  color: #fca5a5;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ----------------------------------- 文本 ----------------------------------- */
+
 .caption-text {
+  display: flex;
+  align-items: center;
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
+}
+
+.caption-text--stage {
+  text-overflow: ellipsis;
+  display: block;
+}
+
+/*
+  流式态：文字比容器长时，要让"最新的字"留在视野里，而不是被 ellipsis 从尾部剪掉。
+  做法是让文字块保持自然宽度（不收缩）并用 margin-left:auto 顶到右边，超出的部分
+  就从左侧被父容器裁掉，效果像跑马灯往左推。光标仍然在文字右侧，DOM 顺序不用动。
+*/
+.caption-text--scroll {
+  justify-content: flex-end;
+}
+
+.caption-text--scroll .caption-typed {
+  /* 溢出交给父容器裁切，自身不加省略号；不用 direction:rtl，免得中文标点被重排 */
+  flex: 0 0 auto;
+  margin-left: auto;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.caption-typed {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* 等宽数字，防止数字跳动时整行宽度抖 */
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 18px rgba(124, 140, 255, 0.35);
+}
+
+/* 打字光标 */
+.caption-caret {
+  flex-shrink: 0;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 3px;
+  border-radius: 1px;
+  background: linear-gradient(to bottom, var(--accent-2), var(--accent));
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.8);
+  animation: caption-blink 1s step-end infinite;
+}
+
+/* 正在吐字时光标常亮（不闪），停下来才开始闪——更像真的在打字 */
+.caption-caret--typing {
+  animation: none;
+  opacity: 1;
+}
+
+/* 阶段文案的流光扫描 */
+.caption-shimmer {
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.62) 20%,
+    rgba(255, 255, 255, 1) 40%,
+    rgba(255, 255, 255, 0.62) 60%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: caption-shimmer 2s linear infinite;
 }
 
 .caption-provider {
   flex-shrink: 0;
-  padding: 2px 8px;
+  padding: 2.5px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 11px;
-  font-weight: 400;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 
-.caption-pulse {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ff5f57;
-  flex-shrink: 0;
-  animation: caption-pulse 1.1s ease-in-out infinite;
+/* ---------------------------------- 动画定义 --------------------------------- */
+
+@property --glow-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
 }
 
-@keyframes caption-pulse {
+@keyframes caption-glow-spin {
+  to {
+    --glow-angle: 360deg;
+  }
+}
+
+@keyframes caption-wave {
   0%,
   100% {
-    transform: scale(0.85);
-    opacity: 0.6;
+    transform: scaleY(0.3);
+    opacity: 0.55;
   }
   50% {
-    transform: scale(1.15);
+    transform: scaleY(1);
     opacity: 1;
   }
 }
 
-@keyframes caption-fade-in {
+@keyframes caption-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes caption-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes caption-shimmer {
+  from {
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+@keyframes caption-pop-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px) scale(0.94);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes caption-stamp {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption-pill,
+  .caption-glow,
+  .caption-wave i,
+  .caption-spinner,
+  .caption-shimmer,
+  .caption-check,
+  .caption-caret {
+    animation: none !important;
+  }
+  .caption-shimmer {
+    color: rgba(255, 255, 255, 0.96);
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    background: none;
   }
 }
