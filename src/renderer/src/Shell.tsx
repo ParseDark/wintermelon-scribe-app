@@ -5,6 +5,7 @@ import { Home } from './pages/Home'
 import { History } from './pages/History'
 import { Settings } from './pages/Settings'
 import { Onboarding } from './pages/Onboarding'
+import logoUrl from './assets/logo.png'
 import './App.css'
 
 function Shell(): React.JSX.Element {
@@ -36,6 +37,8 @@ function Shell(): React.JSX.Element {
   }
 
   // 缺少任一核心权限时应用无法工作，回到引导页处理，而不是停在主界面。
+  // 这里刻意不看 needsRestart：那种情况权限其实已经给了，只是热键要等重启才生效，
+  // 引导页会就地显示重启提示，没必要把已完成引导的用户整个打回引导流程。
   const permissionsGranted = permissions.microphone === 'granted' && permissions.accessibility
 
   if (!config.onboarded || !permissionsGranted) {
@@ -54,17 +57,20 @@ function Shell(): React.JSX.Element {
 
   return (
     <div className="mx-auto flex h-full max-w-[720px] flex-col">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background/85 px-6 py-3.5 backdrop-blur-xl">
-        <div className="flex items-center gap-2">
-          <div className="flex size-6 items-center justify-center rounded-md bg-primary text-[13px]">
-            🍉
-          </div>
+      {/* logo 放大到 48px 后自带的留白已经够撑起头部高度，竖向 padding 相应收窄，
+          避免头部变高——那和"面板整体更矮"的目标相反。 */}
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background/85 px-6 py-2 backdrop-blur-xl">
+        <div className="flex items-center gap-2.5">
+          {/* logo 自带圆形底盘，不需要再套 bg-primary 的方块背景 */}
+          <img src={logoUrl} alt="" className="size-12 shrink-0" />
           <div className="text-[14px] font-semibold tracking-tight">冬瓜速记</div>
         </div>
         <NavTabs value={view} onChange={setView} />
       </header>
 
-      {view === 'home' && <Home config={config} onNavigate={setView} />}
+      {view === 'home' && (
+        <Home config={config} onNavigate={setView} needsRestart={permissions.needsRestart} />
+      )}
       {view === 'history' && <History />}
       {view === 'settings' && <Settings config={config} onConfigChange={setConfig} />}
     </div>

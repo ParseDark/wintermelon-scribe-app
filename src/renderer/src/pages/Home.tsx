@@ -10,9 +10,12 @@ import { TranscriptRow } from '../components/TranscriptRow'
 export function Home({
   config,
   onNavigate,
+  needsRestart = false,
 }: {
   config: AppConfig
   onNavigate: (view: View) => void
+  // 本次运行期间才授予辅助功能权限：热键要等重启才生效，需要就地提示。
+  needsRestart?: boolean
 }): React.JSX.Element {
   const [recent, setRecent] = useState<HistoryEntry[]>([])
   const [paused, setPaused] = useState(false)
@@ -51,6 +54,25 @@ export function Home({
 
   return (
     <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-6">
+      {/* 刚授予辅助功能权限时，下面的"正在监听热键"其实是假的——键盘钩子在启动时
+          就以无权限状态跑起来了，必须重启。这里必须显式提示，否则用户只会觉得
+          热键坏了。 */}
+      {needsRestart && (
+        <Card className="border-primary/35 bg-primary/10">
+          <CardHeader>
+            <div>
+              <CardTitle className="text-[14px]">需要重启后热键才生效</CardTitle>
+              <CardDescription>
+                辅助功能权限是本次运行期间才授予的，键盘监听需要重启应用才能接管。
+              </CardDescription>
+            </div>
+            <Button size="sm" onClick={() => window.scribeBridge.relaunchApp()}>
+              立即重启
+            </Button>
+          </CardHeader>
+        </Card>
+      )}
+
       {/* 状态卡片 */}
       <Card>
         <CardHeader>

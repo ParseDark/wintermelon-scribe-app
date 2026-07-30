@@ -234,30 +234,6 @@ export function Settings({
                     onChange={(e) => patch({ llm: { ...config.llm, model: e.target.value } })}
                   />
                 </Field>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label="Temperature" hint="0 最稳定，1 最发散">
-                    <Input
-                      type="number"
-                      min={0}
-                      max={1}
-                      step={0.1}
-                      value={config.llm.temperature}
-                      onChange={(e) =>
-                        patch({ llm: { ...config.llm, temperature: Number(e.target.value) } })
-                      }
-                    />
-                  </Field>
-                  <Field label="最大 Token 数">
-                    <Input
-                      type="number"
-                      min={1}
-                      value={config.llm.maxTokens}
-                      onChange={(e) =>
-                        patch({ llm: { ...config.llm, maxTokens: Number(e.target.value) } })
-                      }
-                    />
-                  </Field>
-                </div>
               </div>
               <Field label="自定义提示词" hint="留空则使用默认的润色提示">
                 <Textarea

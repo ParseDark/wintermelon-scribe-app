@@ -4,6 +4,7 @@ import { Card, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
+import logoUrl from '../assets/logo.png'
 
 type Step = 1 | 2 | 3 | 4
 
@@ -46,6 +47,13 @@ export function Onboarding({
     window.scribeBridge.checkPermissions().then(setPermissions)
   }
 
+  // 两项权限齐全、且不需要重启，才算真正可用。
+  const permissionsReady =
+    permissions !== null &&
+    permissions.microphone === 'granted' &&
+    permissions.accessibility &&
+    !permissions.needsRestart
+
   useEffect(() => {
     if (step !== 2) return
     checkPerms()
@@ -85,9 +93,7 @@ export function Onboarding({
           <StepLabel step={1} title="欢迎" />
           <Card className="flex flex-col items-center gap-4 px-7 py-8 text-center">
             <StepDots step={1} />
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-[26px]">
-              🍉
-            </div>
+            <img src={logoUrl} alt="" className="size-16 shrink-0" />
             <CardTitle className="text-[19px] font-bold text-balance">冬瓜速记</CardTitle>
             <CardDescription className="max-w-[380px] text-[13px] leading-relaxed">
               按住快捷键说话，松开后自动识别并粘贴到光标处。全程本地触发，无需切换窗口。
@@ -167,11 +173,32 @@ export function Onboarding({
               </p>
             )}
 
+            {permissions?.needsRestart && (
+              <div className="flex w-full max-w-[380px] flex-col gap-2.5 rounded-lg border border-primary/35 bg-primary/10 px-3.5 py-3 text-left">
+                <div>
+                  <div className="text-[12.5px] font-semibold">需要重启应用</div>
+                  <div className="mt-0.5 text-[10.5px] leading-relaxed text-muted-foreground">
+                    辅助功能权限是刚刚授予的，键盘监听在启动时已经以无权限状态运行，
+                    重启后热键才会生效。
+                  </div>
+                </div>
+                <Button size="sm" onClick={() => window.scribeBridge.relaunchApp()}>
+                  立即重启
+                </Button>
+              </div>
+            )}
+
             <div className="mt-1 flex w-full max-w-[380px] gap-2">
               <Button variant="secondary" className="flex-1" onClick={() => setStep(1)}>
                 上一步
               </Button>
-              <Button className="flex-1" onClick={() => setStep(3)}>
+              <Button
+                className="flex-1"
+                // 权限没给齐就放行，用户会在第 4 步"试试看"时发现热键没反应却不知
+                // 道原因；needsRestart 同理，必须先重启。
+                disabled={!permissionsReady}
+                onClick={() => setStep(3)}
+              >
                 下一步
               </Button>
             </div>

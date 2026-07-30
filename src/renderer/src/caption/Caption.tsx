@@ -12,7 +12,8 @@ type ViewState =
   | { kind: 'hidden' }
   | { kind: 'stage'; stage: PipelineStage }
   | { kind: 'streaming'; text: string }
-  | { kind: 'result'; text: string }
+  // instant: 流式模式下这段文字用户已经边说边看着它出现了，结果态不再重打一遍。
+  | { kind: 'result'; text: string; instant: boolean }
   | { kind: 'error'; message: string }
 
 const STAGE_LABEL: Record<PipelineStage, string> = {
@@ -46,6 +47,8 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
   const [view, setView] = useState<ViewState>({ kind: 'hidden' })
   const [provider, setProvider] = useState<TranscriptionProviderLabel | null>(null)
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 本轮是否出现过流式文本。事件回调只注册一次，读 state 会拿到闭包里的旧值，用 ref。
+  const sawStreamingRef = useRef(false)
 
   useEffect(() => {
     const source: CaptionBridge = bridge ?? window.scribeBridge
@@ -63,6 +66,8 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
     source.onPipelineStatus(({ stage, provider: nextProvider }) => {
       clearHideTimer()
       if (nextProvider) setProvider(nextProvider)
+      // recording 是每轮的起点，在这里重置本轮状态。
+      if (stage === 'recording') sawStreamingRef.current = false
       setView({ kind: 'stage', stage })
     })
 
@@ -71,11 +76,18 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
     source.onStreamingTranscript(({ text }) => {
       if (!text) return
       clearHideTimer()
+      sawStreamingRef.current = true
       setView({ kind: 'streaming', text })
     })
 
     source.onPipelineResult((payload: PipelineResultPayload) => {
-      setView({ kind: 'result', text: headPreview(payload.finalText) })
+      // 快速模式下文字已经边说边显示过了，结果态直接定格；普通模式没有流式过程，
+      // 这时才用打字机把结果打出来。
+      setView({
+        kind: 'result',
+        text: headPreview(payload.finalText),
+        instant: sawStreamingRef.current,
+      })
       scheduleHide(1800)
     })
 
@@ -90,15 +102,22 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
   // Hook 不能放在 early return 之后，所以 hidden 状态也要先算出打字机目标文本。
   // 流式态不截断：文本整句交给打字机，超出宽度的部分靠 CSS 往左滑出可视区（见
   // .caption-text--scroll），这样最新吐出的字永远贴在光标前面。
+  // instant 的结果态不进打字机：把 target 置空，hook 不会启动动画，文字直接整段渲染。
+  const instantResult = view.kind === 'result' && view.instant
   const typeTarget =
-    view.kind === 'streaming' ? view.text.trim() : view.kind === 'result' ? view.text : ''
+    view.kind === 'streaming'
+      ? view.text.trim()
+      : view.kind === 'result' && !view.instant
+        ? view.text
+        : ''
   const typed = useTypewriter(typeTarget)
 
   if (view.kind === 'hidden') return <></>
 
   const isListening = view.kind === 'stage' && view.stage === 'recording'
   const isTyping = view.kind === 'streaming' || view.kind === 'result'
-  const caretActive = isTyping && typed.length < typeTarget.length
+  const shownText = instantResult ? view.text : typed
+  const caretActive = !instantResult && isTyping && typed.length < typeTarget.length
 
   return (
     <div className="caption-root">
@@ -134,7 +153,7 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
           <span
             className={`caption-text${view.kind === 'streaming' ? ' caption-text--scroll' : ''}`}
           >
-            <span className="caption-typed">{typed}</span>
+            <span className="caption-typed">{shownText}</span>
             <span
               className={`caption-caret${caretActive ? ' caption-caret--typing' : ''}`}
               aria-hidden="true"

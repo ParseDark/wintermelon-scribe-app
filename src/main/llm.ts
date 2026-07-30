@@ -26,11 +26,12 @@ export async function processWithLlm(text: string): Promise<LlmResult> {
       Authorization: `Bearer ${config.llm.apiKey}`,
       'Content-Type': 'application/json',
     },
+    // 不传 temperature / max_tokens：润色是"照原意整理一遍"，采样温度和长度上限
+    // 交给服务端默认值即可；显式传值反而会在部分模型上被拒绝（只接受默认温度、
+    // 或改用 max_completion_tokens）。
     body: JSON.stringify({
       model: config.llm.model,
       messages,
-      max_tokens: config.llm.maxTokens,
-      temperature: config.llm.temperature,
     }),
   })
 

@@ -51,8 +51,6 @@ function defaultsFromEnv(): AppConfig {
       apiKey: process.env.OPENAI_API_KEY || '',
       apiBase: process.env.OPENAI_API_BASE || 'https://api.openai.com/v1',
       model: process.env.OPENAI_MODEL || 'gpt-3.5-turbo',
-      temperature: Number(process.env.LLM_TEMPERATURE || '0.7'),
-      maxTokens: Number(process.env.LLM_MAX_TOKENS || '1000'),
       customPrompt: process.env.LLM_CUSTOM_PROMPT || '',
     },
     notification: {
@@ -78,11 +76,23 @@ function readPersistedConfig(): AppConfig {
       groq: { ...defaults.groq, ...persisted.groq },
       audio: { ...defaults.audio, ...persisted.audio },
       streaming: { ...defaults.streaming, ...persisted.streaming },
-      llm: { ...defaults.llm, ...persisted.llm },
+      llm: pickLlm({ ...defaults.llm, ...persisted.llm }),
       notification: { ...defaults.notification, ...persisted.notification },
     }
   } catch {
     return defaults
+  }
+}
+
+// 老版本存过 temperature / maxTokens，现在不再传给服务端。只按当前字段取值，
+// 顺手把这些遗留键从磁盘上清掉，免得配置文件里一直留着看不懂的死字段。
+function pickLlm(llm: AppConfig['llm'] & Record<string, unknown>): AppConfig['llm'] {
+  return {
+    enabled: llm.enabled,
+    apiKey: llm.apiKey,
+    apiBase: llm.apiBase,
+    model: llm.model,
+    customPrompt: llm.customPrompt,
   }
 }
 

@@ -15,6 +15,7 @@ export const IpcChannel = {
   PermissionsCheck: 'permissions:check',
   PermissionsRequestAccessibility: 'permissions:request-accessibility',
   PermissionsRequestMicrophone: 'permissions:request-microphone',
+  AppRelaunch: 'app:relaunch',
   HotkeyPause: 'hotkey:pause',
   HotkeyResume: 'hotkey:resume',
   PasteText: 'paste:text',
@@ -66,6 +67,9 @@ export interface HistoryEntry {
 export interface PermissionsStatus {
   microphone: 'not-determined' | 'granted' | 'denied' | 'restricted' | 'unknown'
   accessibility: boolean
+  // 辅助功能是在本次运行期间才授权的：全局键盘钩子已经以"无权限"的状态启动，
+  // 必须重启应用热键才会真正生效。
+  needsRestart: boolean
 }
 
 export interface AppConfig {
@@ -87,8 +91,6 @@ export interface AppConfig {
     apiKey: string
     apiBase: string
     model: string
-    temperature: number
-    maxTokens: number
     customPrompt: string
   }
   notification: { enabled: boolean; soundEnabled: boolean }

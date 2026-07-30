@@ -21,6 +21,7 @@ interface ScribeBridge {
   checkPermissions: () => Promise<PermissionsStatus>
   requestAccessibilityAccess: () => Promise<PermissionsStatus>
   requestMicrophoneAccess: () => Promise<PermissionsStatus>
+  relaunchApp: () => Promise<void>
   pauseHotkey: () => Promise<void>
   resumeHotkey: () => Promise<void>
   pasteText: (text: string) => Promise<boolean>

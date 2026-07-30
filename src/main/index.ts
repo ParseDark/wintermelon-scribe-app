@@ -12,7 +12,9 @@ import { initTray } from './tray'
 import { getConfig, updateConfig } from './config'
 import { initHistory, listHistory, deleteHistoryEntry, clearHistory } from './history'
 import {
+  captureLaunchPermissions,
   checkPermissions,
+  relaunchApp,
   requestAccessibilityAccess,
   requestMicrophoneAccess,
 } from './permissions'
@@ -25,7 +27,7 @@ let isQuitting = false
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 760,
-    height: 780,
+    height: 680,
     // 布局是按固定宽度设计的（内容区 max-w-[720px]），放开缩放只会出现大片留白，
     // 所以锁死尺寸：禁用拖拽缩放，同时去掉标题栏的最大化/全屏按钮。
     resizable: false,
@@ -87,11 +89,16 @@ ipcMain.handle(IpcChannel.PermissionsRequestMicrophone, async () => {
   await requestMicrophoneAccess()
   return checkPermissions()
 })
+ipcMain.handle(IpcChannel.AppRelaunch, () => relaunchApp())
 ipcMain.handle(IpcChannel.HotkeyPause, () => pauseGlobalHotkey())
 ipcMain.handle(IpcChannel.HotkeyResume, () => resumeGlobalHotkey())
 ipcMain.handle(IpcChannel.PasteText, (_event, text: string) => pasteToCursor(text))
 
 app.whenReady().then(() => {
+  // 必须在 registerGlobalHotkey() 之前采样：uIOhook.start() 之后再读就分不清
+  // "本来就有权限"和"刚授权但钩子没生效"这两种情况了。
+  captureLaunchPermissions()
+
   mainWindow = createMainWindow()
   initCaptionWindow()
   initTray(showMainWindow)
