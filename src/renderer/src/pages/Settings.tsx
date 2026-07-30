@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import { Check } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Check, RefreshCw } from 'lucide-react'
 import type { AppConfig } from '../../../shared/ipc'
+import { Button } from '../components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/card'
 import { Field, Row } from '../components/ui/field'
 import { Input, Textarea } from '../components/ui/input'
 import { SecretInput } from '../components/ui/secret-input'
 import { Segmented } from '../components/ui/segmented'
+import { Select } from '../components/ui/select'
 import { Switch } from '../components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs'
 
@@ -34,6 +36,9 @@ export function Settings({
   const [category, setCategory] = useState<Category>('transcription')
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [models, setModels] = useState<string[]>([])
+  const [modelsLoading, setModelsLoading] = useState(false)
+  const [modelsError, setModelsError] = useState<string | null>(null)
 
   // 卸载时不清理挂起的保存计时器：切换 tab 只是换一个 view，Settings 组件会
   // 卸载，但用户仍然期待刚才的修改被保存下来，所以让计时器继续跑到完成。
@@ -42,6 +47,29 @@ export function Settings({
       if (saveTimer.current) clearTimeout(saveTimer.current)
     }
   }, [])
+
+  const loadModels = useCallback(async (): Promise<void> => {
+    setModelsLoading(true)
+    setModelsError(null)
+    const result = await window.scribeBridge.listLlmModels(config.llm.apiBase, config.llm.apiKey)
+    if (result.ok) setModels(result.models)
+    else {
+      setModels([])
+      setModelsError(result.message)
+    }
+    setModelsLoading(false)
+  }, [config.llm.apiBase, config.llm.apiKey])
+
+  // 打开「AI 润色」页时自动拉一次；key/base 是用户边打字边改的，不能每次变更都
+  // 请求，所以之后只由刷新按钮触发。
+  const llmReady = Boolean(config.llm.apiKey && config.llm.apiBase)
+  useEffect(() => {
+    if (category !== 'llm' || !llmReady) return
+    if (models.length > 0 || modelsLoading) return
+    void loadModels()
+    // loadModels 依赖 key/base，放进依赖会让用户每敲一个字符就重新请求一次。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [category, llmReady])
 
   function patch(partial: Partial<AppConfig>): void {
     const next = { ...config, ...partial }
@@ -227,12 +255,33 @@ export function Settings({
                     onChange={(e) => patch({ llm: { ...config.llm, apiBase: e.target.value } })}
                   />
                 </Field>
-                <Field label="模型" hint="需与上方 API Base 对应，可自由填写">
-                  <Input
-                    value={config.llm.model}
-                    spellCheck={false}
-                    onChange={(e) => patch({ llm: { ...config.llm, model: e.target.value } })}
-                  />
+                <Field
+                  label="模型"
+                  hint="从上方服务拉取，点右侧按钮刷新"
+                  error={modelsError ?? undefined}
+                >
+                  <div className="flex gap-2">
+                    <Select
+                      value={config.llm.model}
+                      onValueChange={(model) => patch({ llm: { ...config.llm, model } })}
+                      // 还没拉取过时至少把当前已保存的模型列出来，否则下拉框会是空的、
+                      // 显示不出用户正在用的模型。
+                      options={models.length > 0 ? models : [config.llm.model].filter(Boolean)}
+                      placeholder="请先获取模型列表"
+                      disabled={modelsLoading}
+                    />
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      // Select 是 h-9，icon 变体默认 size-8，这里对齐高度免得错位
+                      className="size-9 shrink-0"
+                      disabled={modelsLoading}
+                      onClick={loadModels}
+                      title="获取模型列表"
+                    >
+                      <RefreshCw size={13} className={modelsLoading ? 'animate-spin' : undefined} />
+                    </Button>
+                  </div>
                 </Field>
               </div>
               <Field label="自定义提示词" hint="留空则使用默认的润色提示">

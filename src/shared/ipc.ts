@@ -16,6 +16,7 @@ export const IpcChannel = {
   PermissionsRequestAccessibility: 'permissions:request-accessibility',
   PermissionsRequestMicrophone: 'permissions:request-microphone',
   AppRelaunch: 'app:relaunch',
+  LlmListModels: 'llm:list-models',
   HotkeyPause: 'hotkey:pause',
   HotkeyResume: 'hotkey:resume',
   PasteText: 'paste:text',
@@ -63,6 +64,8 @@ export interface HistoryEntry {
   success: boolean
   errorMessage?: string
 }
+
+export type LlmModelsResult = { ok: true; models: string[] } | { ok: false; message: string }
 
 export interface PermissionsStatus {
   microphone: 'not-determined' | 'granted' | 'denied' | 'restricted' | 'unknown'

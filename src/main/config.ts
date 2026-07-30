@@ -49,8 +49,8 @@ function defaultsFromEnv(): AppConfig {
     llm: {
       enabled: bool(process.env.LLM_ENABLED, true),
       apiKey: process.env.OPENAI_API_KEY || '',
-      apiBase: process.env.OPENAI_API_BASE || 'https://api.openai.com/v1',
-      model: process.env.OPENAI_MODEL || 'gpt-3.5-turbo',
+      apiBase: process.env.OPENAI_API_BASE || 'https://api.deepseek.com',
+      model: process.env.OPENAI_MODEL || 'deepseek-v4-flash',
       customPrompt: process.env.LLM_CUSTOM_PROMPT || '',
     },
     notification: {

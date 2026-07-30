@@ -9,6 +9,7 @@ import {
   type AppConfig,
   type HistoryEntry,
   type PermissionsStatus,
+  type LlmModelsResult,
 } from '../shared/ipc'
 
 function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
@@ -39,6 +40,8 @@ const scribeBridge = {
   requestMicrophoneAccess: (): Promise<PermissionsStatus> =>
     ipcRenderer.invoke(IpcChannel.PermissionsRequestMicrophone),
   relaunchApp: (): Promise<void> => ipcRenderer.invoke(IpcChannel.AppRelaunch),
+  listLlmModels: (apiBase: string, apiKey: string): Promise<LlmModelsResult> =>
+    ipcRenderer.invoke(IpcChannel.LlmListModels, apiBase, apiKey),
   pauseHotkey: (): Promise<void> => ipcRenderer.invoke(IpcChannel.HotkeyPause),
   resumeHotkey: (): Promise<void> => ipcRenderer.invoke(IpcChannel.HotkeyResume),
   pasteText: (text: string): Promise<boolean> => ipcRenderer.invoke(IpcChannel.PasteText, text),

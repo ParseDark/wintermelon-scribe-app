@@ -18,8 +18,9 @@ import {
   requestAccessibilityAccess,
   requestMicrophoneAccess,
 } from './permissions'
+import { listLlmModels } from './llm'
 import { pasteToCursor } from './paste'
-import { IpcChannel, type AppConfig } from '../shared/ipc'
+import { IpcChannel, type AppConfig, type LlmModelsResult } from '../shared/ipc'
 
 let mainWindow: BrowserWindow | null = null
 let isQuitting = false
@@ -90,6 +91,18 @@ ipcMain.handle(IpcChannel.PermissionsRequestMicrophone, async () => {
   return checkPermissions()
 })
 ipcMain.handle(IpcChannel.AppRelaunch, () => relaunchApp())
+// 把失败作为数据返回：直接 throw 的话渲染层只能拿到被包装过的
+// "Error invoking remote method ..." 字符串，没法把真实原因显示给用户。
+ipcMain.handle(
+  IpcChannel.LlmListModels,
+  async (_event, apiBase: string, apiKey: string): Promise<LlmModelsResult> => {
+    try {
+      return { ok: true, models: await listLlmModels(apiBase, apiKey) }
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : String(error) }
+    }
+  },
+)
 ipcMain.handle(IpcChannel.HotkeyPause, () => pauseGlobalHotkey())
 ipcMain.handle(IpcChannel.HotkeyResume, () => resumeGlobalHotkey())
 ipcMain.handle(IpcChannel.PasteText, (_event, text: string) => pasteToCursor(text))

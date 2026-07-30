@@ -6,6 +6,7 @@ import type {
   StreamingTranscriptPayload,
   HistoryEntry,
   PermissionsStatus,
+  LlmModelsResult,
 } from '../../shared/ipc'
 
 interface ScribeBridge {
@@ -22,6 +23,7 @@ interface ScribeBridge {
   requestAccessibilityAccess: () => Promise<PermissionsStatus>
   requestMicrophoneAccess: () => Promise<PermissionsStatus>
   relaunchApp: () => Promise<void>
+  listLlmModels: (apiBase: string, apiKey: string) => Promise<LlmModelsResult>
   pauseHotkey: () => Promise<void>
   resumeHotkey: () => Promise<void>
   pasteText: (text: string) => Promise<boolean>
