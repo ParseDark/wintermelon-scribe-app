@@ -25,6 +25,7 @@ const scribeBridge = {
     subscribe(IpcChannel.PipelineResult, callback),
   onPipelineError: (callback: (payload: PipelineErrorPayload) => void) =>
     subscribe(IpcChannel.PipelineError, callback),
+  onPipelineCancelled: (callback: () => void) => subscribe(IpcChannel.PipelineCancelled, callback),
   onStreamingTranscript: (callback: (payload: StreamingTranscriptPayload) => void) =>
     subscribe(IpcChannel.StreamingTranscript, callback),
   getConfig: (): Promise<AppConfig> => ipcRenderer.invoke(IpcChannel.ConfigGet),

@@ -21,6 +21,7 @@ interface FakeBridge {
   emitStreaming: Listener<StreamingTranscriptPayload>
   emitResult: Listener<PipelineResultPayload>
   emitError: Listener<PipelineErrorPayload>
+  emitCancelled: () => void
 }
 
 function makeBridge(): FakeBridge {
@@ -28,6 +29,7 @@ function makeBridge(): FakeBridge {
   const streaming: Listener<StreamingTranscriptPayload>[] = []
   const result: Listener<PipelineResultPayload>[] = []
   const error: Listener<PipelineErrorPayload>[] = []
+  const cancelled: Listener<void>[] = []
 
   const add =
     <T,>(arr: Listener<T>[]) =>
@@ -42,11 +44,13 @@ function makeBridge(): FakeBridge {
       onStreamingTranscript: add(streaming),
       onPipelineResult: add(result),
       onPipelineError: add(error),
+      onPipelineCancelled: add(cancelled),
     },
     emitStatus: (p) => status.forEach((f) => f(p)),
     emitStreaming: (p) => streaming.forEach((f) => f(p)),
     emitResult: (p) => result.forEach((f) => f(p)),
     emitError: (p) => error.forEach((f) => f(p)),
+    emitCancelled: () => cancelled.forEach((f) => f()),
   }
 }
 

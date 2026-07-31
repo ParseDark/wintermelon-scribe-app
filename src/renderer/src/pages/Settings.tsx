@@ -169,57 +169,49 @@ export function Settings({
             )}
           </Card>
 
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>{mode === 'fast' ? '普通模式引擎' : '转录引擎'}</CardTitle>
-                <CardDescription>
-                  {mode === 'fast'
-                    ? '快速模式不可用或中途失败时，自动用它兜底，因此建议一并配置。'
-                    : '当前由它承担全部转录工作。'}
-                </CardDescription>
-              </div>
-              <Segmented<BatchProvider>
-                value={config.transcriptionProvider}
-                onChange={(transcriptionProvider) => patch({ transcriptionProvider })}
-                options={[
-                  { value: 'siliconflow', label: 'SiliconFlow' },
-                  { value: 'groq', label: 'Groq' },
-                ]}
-              />
-            </CardHeader>
-            {/* 两个 provider 只差 key 字段和 placeholder，模型固定不可改，
-                所以合成一份表单，不再按 provider 分支复制整块 JSX。 */}
-            <CardContent className="flex flex-col gap-4 pt-0">
-              <Field
-                label={isSiliconflow ? 'SiliconFlow API Key' : 'Groq API Key'}
-                error={
-                  batchKeyMissing
-                    ? mode === 'fast'
-                      ? '未配置密钥，快速模式失败时将无法兜底'
-                      : '未配置密钥，当前无法转录'
-                    : undefined
-                }
-              >
-                <SecretInput
-                  value={batchKey}
-                  invalid={batchKeyMissing}
-                  placeholder={isSiliconflow ? 'sk-...' : 'gsk_...'}
-                  onValueChange={(apiKey) =>
-                    isSiliconflow
-                      ? patch({ siliconflow: { ...config.siliconflow, apiKey } })
-                      : patch({ groq: { ...config.groq, apiKey } })
-                  }
-                />
-              </Field>
-              {/* 模型由所选 provider 决定，用户改了只会调用到不存在的模型，因此只做展示。 */}
-              <Field label="模型" hint="由所选服务决定，无需修改">
-                <div className="rounded-md border border-border bg-muted px-3 py-2 font-mono text-[12.5px] text-muted-foreground">
-                  {isSiliconflow ? config.siliconflow.model : config.groq.model}
+          {mode === 'standard' && (
+            <Card>
+              <CardHeader>
+                <div>
+                  <CardTitle>转录引擎</CardTitle>
+                  <CardDescription>当前由它承担全部转录工作。</CardDescription>
                 </div>
-              </Field>
-            </CardContent>
-          </Card>
+                <Segmented<BatchProvider>
+                  value={config.transcriptionProvider}
+                  onChange={(transcriptionProvider) => patch({ transcriptionProvider })}
+                  options={[
+                    { value: 'siliconflow', label: 'SiliconFlow' },
+                    { value: 'groq', label: 'Groq' },
+                  ]}
+                />
+              </CardHeader>
+              {/* 两个 provider 只差 key 字段和 placeholder，模型固定不可改，
+                  所以合成一份表单，不再按 provider 分支复制整块 JSX。 */}
+              <CardContent className="flex flex-col gap-4 pt-0">
+                <Field
+                  label={isSiliconflow ? 'SiliconFlow API Key' : 'Groq API Key'}
+                  error={batchKeyMissing ? '未配置密钥，当前无法转录' : undefined}
+                >
+                  <SecretInput
+                    value={batchKey}
+                    invalid={batchKeyMissing}
+                    placeholder={isSiliconflow ? 'sk-...' : 'gsk_...'}
+                    onValueChange={(apiKey) =>
+                      isSiliconflow
+                        ? patch({ siliconflow: { ...config.siliconflow, apiKey } })
+                        : patch({ groq: { ...config.groq, apiKey } })
+                    }
+                  />
+                </Field>
+                {/* 模型由所选 provider 决定，用户改了只会调用到不存在的模型，因此只做展示。 */}
+                <Field label="模型" hint="由所选服务决定，无需修改">
+                  <div className="rounded-md border border-border bg-muted px-3 py-2 font-mono text-[12.5px] text-muted-foreground">
+                    {isSiliconflow ? config.siliconflow.model : config.groq.model}
+                  </div>
+                </Field>
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
 
@@ -303,7 +295,9 @@ export function Settings({
           <CardHeader>
             <div>
               <CardTitle>触发热键</CardTitle>
-              <CardDescription>按住即可开始录音，松开自动转写并粘贴。</CardDescription>
+              <CardDescription>
+                按住即可开始录音，松开自动转写并粘贴。处理过程中按 Esc 可随时终止本轮，不会粘贴。
+              </CardDescription>
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 pt-0">

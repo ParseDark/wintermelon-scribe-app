@@ -1,5 +1,5 @@
 import { uIOhook, UiohookKey } from 'uiohook-napi'
-import { beginRecording, endRecordingAndProcess, isRecording } from './pipeline'
+import { beginRecording, endRecordingAndProcess, isRecording, isRoundActive, cancelCurrentRound } from './pipeline'
 import { config } from './config'
 import type { HotkeyModifier } from '../shared/hotkey'
 
@@ -64,6 +64,18 @@ function isHotkeySatisfied(): boolean {
 export function registerGlobalHotkey(): void {
   uIOhook.on('keydown', (event) => {
     if (paused) return
+
+    // 只在浮窗可见（正在录音/识别/润色/粘贴）时响应，其余时候完全放行——
+    // uiohook 是旁路监听，不吞按键，这里不处理就等于对全局其他应用没有任何
+    // 影响，用户在别处按 ESC（关弹窗、退全屏等）不受干扰。
+    if (event.keycode === UiohookKey.Escape) {
+      if (isRoundActive()) {
+        hotkeyActive = false
+        clearKeyState()
+        cancelCurrentRound()
+      }
+      return
+    }
 
     const modifier = modifierForKeycode(event.keycode)
     if (modifier) {

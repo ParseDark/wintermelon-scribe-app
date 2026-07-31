@@ -7,6 +7,10 @@ import { isStreamingConfigured, pushStreamingChunk } from './streaming'
 
 let recorderWindow: BrowserWindow | null = null
 let resolveStop: ((audio: Buffer) => void) | null = null
+// stopMicRecording 可能在录音器窗口还没跑到注册 RecordingStop 监听器之前就被
+// 调用（按键极短时）；提前发送会被丢弃，永远等不到 recorder:stopped。用这个
+// Promise 让 stop 先等 start 真正送达，再发送停止指令。
+let recorderReady: Promise<void> | null = null
 
 function createRecorderWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -54,12 +58,17 @@ export function startMicRecording(): void {
     recorderWindow = null
   }
   recorderWindow = createRecorderWindow()
-  recorderWindow.webContents.once('did-finish-load', () => {
-    recorderWindow?.webContents.send(IpcChannel.RecordingStart)
+  const win = recorderWindow
+  recorderReady = new Promise((resolve) => {
+    win.webContents.once('did-finish-load', () => {
+      win.webContents.send(IpcChannel.RecordingStart)
+      resolve()
+    })
   })
 }
 
-export function stopMicRecording(): Promise<Buffer> {
+export async function stopMicRecording(): Promise<Buffer> {
+  await recorderReady
   return new Promise((resolve) => {
     resolveStop = resolve
     recorderWindow?.webContents.send(IpcChannel.RecordingStop)

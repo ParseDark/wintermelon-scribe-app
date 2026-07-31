@@ -9,6 +9,7 @@ export const IpcChannel = {
   PipelineStatus: 'pipeline:status',
   PipelineResult: 'pipeline:result',
   PipelineError: 'pipeline:error',
+  PipelineCancelled: 'pipeline:cancelled',
   ConfigGet: 'config:get',
   ConfigSet: 'config:set',
   HistoryList: 'history:list',

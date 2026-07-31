@@ -13,6 +13,7 @@ interface ScribeBridge {
   onPipelineStatus: (callback: (payload: PipelineStatusPayload) => void) => () => void
   onPipelineResult: (callback: (payload: PipelineResultPayload) => void) => () => void
   onPipelineError: (callback: (payload: PipelineErrorPayload) => void) => () => void
+  onPipelineCancelled: (callback: () => void) => () => void
   onStreamingTranscript: (callback: (payload: StreamingTranscriptPayload) => void) => () => void
   getConfig: () => Promise<AppConfig>
   setConfig: (partial: Partial<AppConfig>) => Promise<AppConfig>

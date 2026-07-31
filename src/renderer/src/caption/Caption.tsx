@@ -40,7 +40,11 @@ function headPreview(text: string): string {
 /** Caption 订阅的事件源。默认就是 preload 注入的全局 bridge；预览页会传入假的。 */
 type CaptionBridge = Pick<
   typeof window.scribeBridge,
-  'onPipelineStatus' | 'onPipelineResult' | 'onPipelineError' | 'onStreamingTranscript'
+  | 'onPipelineStatus'
+  | 'onPipelineResult'
+  | 'onPipelineError'
+  | 'onStreamingTranscript'
+  | 'onPipelineCancelled'
 >
 
 export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.Element {
@@ -96,6 +100,13 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
       scheduleHide(2000)
     })
 
+    // 用户主动用 ESC 喊停：不留"已取消"的过渡态，浮窗直接消失，语义上和
+    // "这一轮从未发生过"一致。
+    source.onPipelineCancelled(() => {
+      clearHideTimer()
+      setView({ kind: 'hidden' })
+    })
+
     return clearHideTimer
   }, [bridge])
 
@@ -118,6 +129,8 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
   const isTyping = view.kind === 'streaming' || view.kind === 'result'
   const shownText = instantResult ? view.text : typed
   const caretActive = !instantResult && isTyping && typed.length < typeTarget.length
+  // result/error 已经是终态，没有可取消的东西了，只在进行中的阶段提示。
+  const cancellable = view.kind === 'stage' || view.kind === 'streaming'
 
   return (
     <div className="caption-root">
@@ -172,6 +185,7 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
         {provider && view.kind !== 'error' && (
           <span className="caption-provider">{PROVIDER_LABEL[provider]}</span>
         )}
+        {cancellable && <span className="caption-esc-hint">Esc 终止</span>}
       </div>
     </div>
   )

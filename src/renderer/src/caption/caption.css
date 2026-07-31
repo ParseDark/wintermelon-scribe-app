@@ -266,6 +266,20 @@ body,
   letter-spacing: 0.02em;
 }
 
+/* 次要提示，比 provider 标签更淡，不抢主状态文案的注意力 */
+.caption-esc-hint {
+  flex-shrink: 0;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.38);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
 /* ---------------------------------- 动画定义 --------------------------------- */
 
 @property --glow-angle {

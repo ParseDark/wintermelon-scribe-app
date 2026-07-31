@@ -36,15 +36,46 @@ export function TranscriptRow({
   onDelete,
 }: TranscriptRowProps): React.JSX.Element {
   if (!entry.success) {
+    const errorText = entry.errorMessage ?? '转录失败'
+
+    if (variant === 'compact') {
+      return (
+        <div className="flex items-center gap-4 px-7 py-4">
+          <span className="w-16 shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+            {formatTime(entry.timestamp)}
+          </span>
+          <p className="flex-1 truncate text-[13px] italic text-muted-foreground">{errorText}</p>
+          <Badge variant="destructive">转录失败</Badge>
+        </div>
+      )
+    }
+
     return (
-      <div className="flex items-center gap-4 px-7 py-4">
-        <span className="w-16 shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
-          {formatTime(entry.timestamp)}
-        </span>
-        <p className="flex-1 truncate text-[13px] italic text-muted-foreground">
-          {entry.errorMessage ?? '转录失败'}
+      <div className="flex flex-col gap-2 px-7 py-4">
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+            {formatTime(entry.timestamp)}
+          </span>
+          <Badge variant="destructive">转录失败</Badge>
+        </div>
+        <p className="text-[13px] leading-relaxed break-words text-muted-foreground italic">
+          {errorText}
         </p>
-        <Badge variant="destructive">转录失败</Badge>
+        <div className="flex items-center justify-between">
+          <span />
+          <div className="flex gap-1.5">
+            {onCopy && (
+              <Button variant="ghost" size="sm" onClick={() => onCopy(errorText)}>
+                ⧉ 复制错误
+              </Button>
+            )}
+            {onDelete && (
+              <Button variant="destructive" size="sm" onClick={() => onDelete(entry.id)}>
+                删除
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
     )
   }
