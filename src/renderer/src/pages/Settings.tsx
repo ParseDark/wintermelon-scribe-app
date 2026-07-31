@@ -320,7 +320,7 @@ export function Settings({
                 }
               />
             </Row>
-            <Row label="提示音">
+            <Row label="提示音" hint="按下/松开热键、系统通知均带提示音">
               <Switch
                 checked={config.notification.soundEnabled}
                 onCheckedChange={(soundEnabled) =>

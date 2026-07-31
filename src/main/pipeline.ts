@@ -11,7 +11,7 @@ import {
 import { processWithLlm, isLlmConfigured } from './llm'
 import { pasteToCursor } from './paste'
 import { config } from './config'
-import { notify } from './notify'
+import { notify, playCue } from './notify'
 import {
   IpcChannel,
   type PipelineStatusPayload,
@@ -85,6 +85,7 @@ export function beginRecording(): void {
   cancelled = false
   roundActive = true
   recordStartedAt = Date.now()
+  playCue('start')
   emitStatus('recording', currentProvider(streaming))
   startMicRecording()
 
@@ -98,6 +99,7 @@ export function beginRecording(): void {
 export async function endRecordingAndProcess(): Promise<void> {
   if (!recording) return
   recording = false
+  playCue('stop')
 
   try {
     const recordTime = (Date.now() - recordStartedAt) / 1000
