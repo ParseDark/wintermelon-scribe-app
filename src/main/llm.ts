@@ -1,4 +1,5 @@
 import { config } from './config'
+import { DEFAULT_LLM_PROMPT } from '../shared/ipc'
 
 export interface LlmResult {
   text: string
@@ -49,11 +50,10 @@ export async function processWithLlm(text: string): Promise<LlmResult> {
 
   const start = Date.now()
 
-  const messages: { role: string; content: string }[] = []
-  if (config.llm.customPrompt) {
-    messages.push({ role: 'system', content: config.llm.customPrompt })
-  }
-  messages.push({ role: 'user', content: text })
+  const messages: { role: string; content: string }[] = [
+    { role: 'system', content: config.llm.customPrompt || DEFAULT_LLM_PROMPT },
+    { role: 'user', content: text },
+  ]
 
   const response = await fetch(`${config.llm.apiBase}/chat/completions`, {
     method: 'POST',

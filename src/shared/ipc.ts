@@ -25,6 +25,9 @@ export const IpcChannel = {
   PasteText: 'paste:text',
 } as const
 
+export const DEFAULT_LLM_PROMPT =
+  '你会接收到一些语音转录后的文本，请帮我优化一下，保留原意和用词不变，去掉语气词，使其更清晰、正式、流畅。只输出最终的文本：'
+
 export type PipelineStage = 'recording' | 'transcribing' | 'llm-processing' | 'pasting'
 
 export type TranscriptionProviderLabel = 'paraformer' | 'siliconflow' | 'groq'

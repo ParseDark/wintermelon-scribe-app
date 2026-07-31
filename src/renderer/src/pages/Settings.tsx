@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, RefreshCw } from 'lucide-react'
-import type { AppConfig } from '../../../shared/ipc'
+import { DEFAULT_LLM_PROMPT, type AppConfig } from '../../../shared/ipc'
 import { HotkeyRecorder } from '../components/HotkeyRecorder'
 import { Button } from '../components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/card'
@@ -281,7 +281,7 @@ export function Settings({
                 <Textarea
                   rows={3}
                   value={config.llm.customPrompt}
-                  placeholder="请优化以下文本的表达，使其更加清晰和专业："
+                  placeholder={DEFAULT_LLM_PROMPT}
                   onChange={(e) => patch({ llm: { ...config.llm, customPrompt: e.target.value } })}
                 />
               </Field>
