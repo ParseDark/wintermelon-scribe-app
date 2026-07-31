@@ -48,7 +48,7 @@ function defaultsFromEnv(): AppConfig {
       disfluencyRemoval: bool(process.env.ALIYUN_STT_DISFLUENCY_REMOVAL_ENABLED, false),
     },
     llm: {
-      enabled: bool(process.env.LLM_ENABLED, true),
+      enabled: bool(process.env.LLM_ENABLED, Boolean(process.env.OPENAI_API_KEY)),
       apiKey: process.env.OPENAI_API_KEY || '',
       apiBase: process.env.OPENAI_API_BASE || 'https://api.deepseek.com',
       model: process.env.OPENAI_MODEL || 'deepseek-v4-flash',

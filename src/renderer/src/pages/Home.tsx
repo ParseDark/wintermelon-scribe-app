@@ -18,7 +18,6 @@ export function Home({
   needsRestart?: boolean
 }): React.JSX.Element {
   const [recent, setRecent] = useState<HistoryEntry[]>([])
-  const [paused, setPaused] = useState(false)
 
   useEffect(() => {
     function refresh(): void {
@@ -37,16 +36,6 @@ export function Home({
   const batchKey =
     config.transcriptionProvider === 'siliconflow' ? config.siliconflow.apiKey : config.groq.apiKey
   const batchOk = !!batchKey
-
-  async function togglePause(): Promise<void> {
-    if (paused) {
-      await window.scribeBridge.resumeHotkey()
-      setPaused(false)
-    } else {
-      await window.scribeBridge.pauseHotkey()
-      setPaused(true)
-    }
-  }
 
   async function handleCopy(text: string): Promise<void> {
     await navigator.clipboard.writeText(text)
@@ -78,18 +67,12 @@ export function Home({
         <CardHeader>
           <div className="flex items-center gap-3">
             <span className="relative flex size-3 shrink-0">
-              {!paused && (
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50" />
-              )}
-              <span
-                className={`relative inline-flex size-3 rounded-full ${paused ? 'bg-muted-foreground' : 'bg-success'}`}
-              />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50" />
+              <span className="relative inline-flex size-3 rounded-full bg-success" />
             </span>
             <div>
-              <CardTitle className="text-[16px]">{paused ? '热键已暂停' : '正在监听热键'}</CardTitle>
-              <CardDescription>
-                {paused ? '再次点击暂停按钮以恢复监听' : '按住即可开始录音，松开自动转写并粘贴'}
-              </CardDescription>
+              <CardTitle className="text-[16px]">正在监听热键</CardTitle>
+              <CardDescription>按住即可开始录音，松开自动转写并粘贴</CardDescription>
             </div>
           </div>
           <Badge variant="secondary" className="px-3 py-1.5 font-mono text-[12px]">
@@ -125,46 +108,6 @@ export function Home({
               {config.llm.enabled ? '已开启' : '已关闭'}
             </span>
           </div>
-        </div>
-      </Card>
-
-      {/* 快捷操作 */}
-      <Card className="overflow-hidden">
-        <div className="flex items-center gap-3 px-7 py-4">
-          <div className="flex size-8 items-center justify-center rounded-md bg-muted text-[14px]">
-            {paused ? '▶️' : '⏸️'}
-          </div>
-          <div className="flex-1">
-            <div className="text-[13px] font-semibold">{paused ? '恢复热键' : '暂停热键'}</div>
-            <div className="text-[11px] text-muted-foreground">
-              {paused ? '当前不会响应热键' : '临时停止监听'}
-            </div>
-          </div>
-          <Button variant="outline" size="sm" onClick={togglePause}>
-            {paused ? '恢复' : '暂停'}
-          </Button>
-        </div>
-        <Separator />
-        <div className="flex items-center gap-3 px-7 py-4">
-          <div className="flex size-8 items-center justify-center rounded-md bg-muted text-[14px]">⌨️</div>
-          <div className="flex-1">
-            <div className="text-[13px] font-semibold">修改快捷键</div>
-            <div className="text-[11px] text-muted-foreground">当前 ⌃ + /，暂不支持自定义</div>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => onNavigate('settings')}>
-            查看
-          </Button>
-        </div>
-        <Separator />
-        <div className="flex items-center gap-3 px-7 py-4">
-          <div className="flex size-8 items-center justify-center rounded-md bg-muted text-[14px]">⚙️</div>
-          <div className="flex-1">
-            <div className="text-[13px] font-semibold">打开设置</div>
-            <div className="text-[11px] text-muted-foreground">引擎与密钥</div>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => onNavigate('settings')}>
-            前往
-          </Button>
         </div>
       </Card>
 

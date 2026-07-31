@@ -28,7 +28,7 @@ let isQuitting = false
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 760,
-    height: 680,
+    height: 600,
     // 布局是按固定宽度设计的（内容区 max-w-[720px]），放开缩放只会出现大片留白，
     // 所以锁死尺寸：禁用拖拽缩放，同时去掉标题栏的最大化/全屏按钮。
     resizable: false,
