@@ -337,9 +337,6 @@ export function Settings({
           <CardContent className="flex flex-col gap-1 py-5">
             <div className="text-[14px] font-semibold">冬瓜速记</div>
             <p className="text-[11.5px] text-muted-foreground">
-              录音采样率固定为 16 kHz —— 实时识别引擎与录音管线均按此校准，改动会导致识别异常。
-            </p>
-            <p className="text-[11.5px] text-muted-foreground">
               识别与粘贴均在本地完成，转写内容不会上传到除所选 API 提供商之外的任何服务器。
             </p>
           </CardContent>

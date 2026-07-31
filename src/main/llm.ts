@@ -1,3 +1,4 @@
+import OpenAI from 'openai'
 import { config } from './config'
 import { DEFAULT_LLM_PROMPT } from '../shared/ipc'
 
@@ -8,6 +9,12 @@ export interface LlmResult {
 
 export function isLlmConfigured(): boolean {
   return config.llm.enabled && Boolean(config.llm.apiKey)
+}
+
+function createClient(apiBase: string, apiKey: string): OpenAI {
+  // 容忍用户把 base 写成带尾斜杠的形式
+  const baseURL = apiBase.trim().replace(/\/+$/, '')
+  return new OpenAI({ baseURL, apiKey, timeout: 15_000 })
 }
 
 /**
@@ -21,25 +28,20 @@ export function isLlmConfigured(): boolean {
  */
 export async function listLlmModels(apiBase: string, apiKey: string): Promise<string[]> {
   if (!apiKey) throw new Error('请先填写 API Key')
+  if (!apiBase.trim()) throw new Error('请先填写 API Base URL')
 
-  // 容忍用户把 base 写成带尾斜杠的形式
-  const base = apiBase.trim().replace(/\/+$/, '')
-  if (!base) throw new Error('请先填写 API Base URL')
+  const client = createClient(apiBase, apiKey)
 
-  const response = await fetch(`${base}/models`, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-    signal: AbortSignal.timeout(15_000),
-  })
-
-  if (!response.ok) {
-    throw new Error(`获取模型列表失败 (${response.status})`)
+  let models: string[]
+  try {
+    const page = await client.models.list()
+    models = page.data.map((item) => item.id).filter(Boolean).sort((a, b) => a.localeCompare(b))
+  } catch (error) {
+    if (error instanceof OpenAI.APIError) {
+      throw new Error(`获取模型列表失败 (${error.status})`)
+    }
+    throw error
   }
-
-  const body = (await response.json()) as { data?: { id?: string }[] }
-  const models = (body.data ?? [])
-    .map((item) => item.id)
-    .filter((id): id is string => Boolean(id))
-    .sort((a, b) => a.localeCompare(b))
 
   if (models.length === 0) throw new Error('该服务未返回任何模型')
   return models
@@ -49,36 +51,31 @@ export async function processWithLlm(text: string): Promise<LlmResult> {
   if (!config.llm.apiKey) throw new Error('OpenAI API 未配置，请设置 OPENAI_API_KEY')
 
   const start = Date.now()
+  const client = createClient(config.llm.apiBase, config.llm.apiKey)
 
-  const messages: { role: string; content: string }[] = [
-    { role: 'system', content: config.llm.customPrompt || DEFAULT_LLM_PROMPT },
-    { role: 'user', content: text },
-  ]
-
-  const response = await fetch(`${config.llm.apiBase}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${config.llm.apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    // 不传 temperature / max_tokens：润色是"照原意整理一遍"，采样温度和长度上限
-    // 交给服务端默认值即可；显式传值反而会在部分模型上被拒绝（只接受默认温度、
-    // 或改用 max_completion_tokens）。
-    body: JSON.stringify({
+  let completion: OpenAI.Chat.Completions.ChatCompletion
+  try {
+    completion = await client.chat.completions.create({
       model: config.llm.model,
-      messages,
-    }),
-  })
+      messages: [
+        { role: 'system', content: config.llm.customPrompt || DEFAULT_LLM_PROMPT },
+        { role: 'user', content: text },
+      ],
+      // 不传 temperature / max_tokens：润色是"照原意整理一遍"，采样温度和长度上限
+      // 交给服务端默认值即可；显式传值反而会在部分模型上被拒绝（只接受默认温度、
+      // 或改用 max_completion_tokens）。
+      // 关掉 thinking：这是格式整理任务，不需要推理链，开 thinking 只会增加延迟和 token 消耗。
+      // @ts-expect-error thinking/reasoning_effort 是部分兼容服务（如 DeepSeek）的私有扩展字段，不在官方类型里
+      thinking: { type: 'disabled' },
+      reasoning_effort: 'none',
+    })
+  } catch (error) {
+    if (error instanceof OpenAI.APIError) {
+      throw new Error(`LLM API 请求失败 (${error.status}): ${JSON.stringify(error.error ?? error.message)}`)
+    }
+    throw error
+  }
 
   const processTime = (Date.now() - start) / 1000
-
-  if (!response.ok) {
-    const errorBody = await response.text()
-    throw new Error(`LLM API 请求失败 (${response.status}): ${errorBody}`)
-  }
-
-  const result = (await response.json()) as {
-    choices?: { message?: { content?: string } }[]
-  }
-  return { text: result.choices?.[0]?.message?.content ?? '', processTime }
+  return { text: completion.choices[0]?.message?.content ?? '', processTime }
 }
