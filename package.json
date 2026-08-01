@@ -17,7 +17,8 @@
     "productName": "冬瓜速记",
     "icon": "build/icon.icns",
     "files": [
-      "out/**/*"
+      "out/**/*",
+      "node_modules/**/*"
     ],
     "compression": "maximum",
     "mac": {
