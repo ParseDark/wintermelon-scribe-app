@@ -24,9 +24,9 @@ const STAGE_LABEL: Record<PipelineStage, string> = {
 }
 
 const PROVIDER_LABEL: Record<TranscriptionProviderLabel, string> = {
-  paraformer: 'Paraformer',
-  siliconflow: 'SiliconFlow',
-  groq: 'Groq',
+  paraformer: '快速',
+  siliconflow: '普通',
+  groq: '普通',
 }
 
 // 结果态是"打完就走"的一句话，超长时从头部截断即可（用户已经看到全文粘贴出去了）。

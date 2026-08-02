@@ -147,7 +147,7 @@ export function Settings({
             {mode === 'fast' && (
               <CardContent className="flex flex-col gap-4 pt-0">
                 <Field
-                  label="DashScope API Key"
+                  label="API Key"
                   error={streamingKeyMissing ? '未配置密钥，将自动改用普通模式转录' : undefined}
                 >
                   <SecretInput
@@ -158,12 +158,6 @@ export function Settings({
                       patch({ streaming: { ...streaming, dashscopeApiKey } })
                     }
                   />
-                </Field>
-                {/* 与普通模式一致：模型固定，只做展示。 */}
-                <Field label="模型" hint="由所选服务决定，无需修改">
-                  <div className="rounded-md border border-border bg-muted px-3 py-2 font-mono text-[12.5px] text-muted-foreground">
-                    {streaming.paraformerModel}
-                  </div>
                 </Field>
               </CardContent>
             )}
@@ -202,12 +196,6 @@ export function Settings({
                         : patch({ groq: { ...config.groq, apiKey } })
                     }
                   />
-                </Field>
-                {/* 模型由所选 provider 决定，用户改了只会调用到不存在的模型，因此只做展示。 */}
-                <Field label="模型" hint="由所选服务决定，无需修改">
-                  <div className="rounded-md border border-border bg-muted px-3 py-2 font-mono text-[12.5px] text-muted-foreground">
-                    {isSiliconflow ? config.siliconflow.model : config.groq.model}
-                  </div>
                 </Field>
               </CardContent>
             </Card>
@@ -277,11 +265,10 @@ export function Settings({
                   </div>
                 </Field>
               </div>
-              <Field label="自定义提示词" hint="留空则使用默认的润色提示">
+              <Field label="提示词" hint="直接编辑即可自定义，清空则恢复默认">
                 <Textarea
                   rows={3}
-                  value={config.llm.customPrompt}
-                  placeholder={DEFAULT_LLM_PROMPT}
+                  value={config.llm.customPrompt || DEFAULT_LLM_PROMPT}
                   onChange={(e) => patch({ llm: { ...config.llm, customPrompt: e.target.value } })}
                 />
               </Field>

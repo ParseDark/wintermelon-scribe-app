@@ -214,7 +214,7 @@ export function Onboarding({
             <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-[26px]">
               🎙️
             </div>
-            <CardTitle className="text-[19px] font-bold">配置阿里云 Paraformer</CardTitle>
+            <CardTitle className="text-[19px] font-bold">配置快速识别</CardTitle>
             <CardDescription className="max-w-[380px] text-[13px] leading-relaxed">
               之后随时可以在设置中更换或补充其他引擎。没有 API Key 也能跳过，稍后由备用引擎兜底。
             </CardDescription>
@@ -226,7 +226,7 @@ export function Onboarding({
                   setDashscopeApiKey(e.target.value)
                   setKeyTestState('idle')
                 }}
-                placeholder="sk-... 粘贴 DashScope API Key"
+                placeholder="sk-... 粘贴 API Key"
                 className="font-mono"
               />
               <Button variant="outline" onClick={handleTestKey} disabled={keyTestState === 'checking'}>

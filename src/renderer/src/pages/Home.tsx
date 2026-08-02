@@ -87,7 +87,7 @@ export function Home({
             </span>
             <span className="flex items-center gap-1.5 text-[13px] font-semibold">
               <span className={`size-1.5 rounded-full ${streamingOk ? 'bg-success' : 'bg-destructive'}`} />
-              阿里云 Paraformer
+              {streamingOk ? '已就绪' : '未配置'}
             </span>
           </div>
           <div className="flex flex-col gap-1">
@@ -96,7 +96,7 @@ export function Home({
             </span>
             <span className="flex items-center gap-1.5 text-[13px] font-semibold">
               <span className={`size-1.5 rounded-full ${batchOk ? 'bg-success' : 'bg-destructive'}`} />
-              {config.transcriptionProvider === 'siliconflow' ? 'SiliconFlow' : 'Groq'}
+              {batchOk ? '已就绪' : '未配置'}
             </span>
           </div>
           <div className="flex flex-col gap-1">

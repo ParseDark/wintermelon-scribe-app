@@ -13,8 +13,8 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'polished', label: '已润色' },
   { value: 'raw-only', label: '仅原文' },
   { value: 'failed', label: '失败' },
-  { value: 'paraformer', label: 'Paraformer' },
-  { value: 'siliconflow', label: 'SiliconFlow' },
+  { value: 'paraformer', label: '快速' },
+  { value: 'siliconflow', label: '普通' },
 ]
 
 function dayLabel(timestamp: number): string {

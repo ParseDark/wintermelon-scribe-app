@@ -64,6 +64,9 @@ pnpm run build
 
 # 打包 macOS 应用（dmg + zip，支持 arm64 / x64）
 pnpm run build:mac
+
+# 上传 dmg 安装包到 Cloudflare R2（需先在 .env 配置 R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET）
+pnpm run release:upload
 ```
 
 构建产物输出到 `release/` 目录。

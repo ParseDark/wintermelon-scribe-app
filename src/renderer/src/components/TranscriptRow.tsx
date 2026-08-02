@@ -3,9 +3,9 @@ import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 
 const PROVIDER_LABEL: Record<string, string> = {
-  paraformer: 'Paraformer',
-  siliconflow: 'SiliconFlow',
-  groq: 'Groq',
+  paraformer: '快速',
+  siliconflow: '普通',
+  groq: '普通',
 }
 
 function formatTime(timestamp: number): string {
