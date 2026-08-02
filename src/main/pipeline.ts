@@ -8,7 +8,7 @@ import {
   endStreamingSession,
   streamingProviderLabel,
 } from './streaming'
-import { processWithLlm, isLlmConfigured } from './llm'
+import { processWithLlm, isLlmConfigured, isLlmEnabledButUnconfigured } from './llm'
 import { pasteToCursor } from './paste'
 import { config } from './config'
 import { notify, playCue } from './notify'
@@ -69,12 +69,15 @@ export function beginRecording(): void {
 
   const streaming = config.streaming.enabled
   console.log(`[pipeline] beginRecording streaming=${streaming} provider=${config.streaming.provider}`)
+  // 配置缺失时这一轮根本起不来。此处 return 之前必须把错误播出去（浮窗会因此
+  // 弹出并显示原因），否则用户按了热键屏幕上毫无反应，无从判断是没填 Key 还是
+  // 热键没生效。
   if (streaming && !isStreamingConfigured()) {
-    emitError('transcribing', '快速模式未配置，请设置 DashScope API Key')
+    emitError('transcribing', '快速模式未配置：请在设置里填写 DashScope API Key')
     return
   }
   if (!streaming && !isTranscriptionConfigured()) {
-    emitError('transcribing', '语音转录服务未配置，请设置 API 密钥')
+    emitError('transcribing', '语音转录未配置：请在设置里填写 API Key')
     return
   }
 
@@ -139,7 +142,15 @@ export async function endRecordingAndProcess(): Promise<void> {
 
     let finalText = rawText
     let llmTime = 0
-    const llmApplied = isLlmConfigured()
+    // 先按"打算润色"初始化，真正拿到润色结果前不算数：润色抛错时要回落成 false，
+    // 否则历史记录里会留下一条"已润色"、内容却是原文的条目。
+    let llmApplied = isLlmConfigured()
+
+    // 开了润色却没填 Key：以前这里静默走 else 分支，用户拿到的是未润色的原文，
+    // 却完全不知道润色没跑过。提示一次，但不中断——转录结果本身仍然有效，照常粘贴。
+    if (isLlmEnabledButUnconfigured()) {
+      notify('润色已跳过', '未填写 LLM API Key，已直接粘贴原文')
+    }
 
     if (llmApplied) {
       emitStatus('llm-processing')
@@ -151,11 +162,18 @@ export async function endRecordingAndProcess(): Promise<void> {
           finalText = llmResult.text
           llmTime = llmResult.processTime
           emitStreamingTranscript({ text: finalText, isFinal: true })
+        } else {
+          // 请求成功但没吐出任何内容，等同于没润色。
+          llmApplied = false
         }
       } catch (error) {
         // 流式中途失败：已经吐给悬浮字幕的润色片段作废，finalText 保持
         // 原文（rawText），不粘贴被截断的半截润色结果。
+        llmApplied = false
         emitError('llm-processing', error instanceof Error ? error.message : String(error))
+        // 把浮窗上残留的半截润色文字改回原文，否则用户看到的是被截断的润色稿，
+        // 跟真正粘贴出去的原文对不上。
+        emitStreamingTranscript({ text: rawText, isFinal: true })
       }
     }
 

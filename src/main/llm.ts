@@ -11,6 +11,14 @@ export function isLlmConfigured(): boolean {
   return config.llm.enabled && Boolean(config.llm.apiKey)
 }
 
+/**
+ * 用户打开了润色开关、却没填 Key。这跟"没开润色"是两回事：前者是配置没填完，
+ * 用户期待被润色却拿到原文，必须提示；后者是用户的正常选择，什么都不该说。
+ */
+export function isLlmEnabledButUnconfigured(): boolean {
+  return config.llm.enabled && !config.llm.apiKey
+}
+
 function createClient(apiBase: string, apiKey: string): OpenAI {
   // 容忍用户把 base 写成带尾斜杠的形式
   const baseURL = apiBase.trim().replace(/\/+$/, '')

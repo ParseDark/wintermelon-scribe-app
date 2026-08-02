@@ -97,7 +97,9 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
 
     source.onPipelineError((payload: PipelineErrorPayload) => {
       setView({ kind: 'error', message: payload.message })
-      scheduleHide(2000)
+      // 与 caption-window.ts 的 ERROR_VISIBLE_MS 保持一致：内容先于窗口消失会
+      // 留下一个空胶囊，反之窗口先关则文字被截断。
+      scheduleHide(3600)
     })
 
     // 用户主动用 ESC 喊停：不留"已取消"的过渡态，浮窗直接消失，语义上和

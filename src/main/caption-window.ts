@@ -16,6 +16,9 @@ const MIN_WINDOW_WIDTH = 460
 // 比胶囊本体高一截，留给发光描边、弹入时的位移和缩放，否则会被窗口边缘裁掉。
 const WINDOW_HEIGHT = 88
 const BOTTOM_MARGIN = 104
+// 错误文案（"…请在设置里填写 API Key"）比结果预览长，也更需要读完，给得比
+// 成功态的 1800ms 宽裕些。renderer 侧 Caption.tsx 用同样的时长收起内容。
+const ERROR_VISIBLE_MS = 3600
 
 function captionWindowWidth(workAreaWidth: number): number {
   return Math.max(MIN_WINDOW_WIDTH, Math.round(workAreaWidth * MAX_WIDTH_RATIO))
@@ -86,5 +89,11 @@ export function initCaptionWindow(): void {
 
   pipelineEvents.on(IpcChannel.PipelineStatus, () => showCaption())
   pipelineEvents.on(IpcChannel.PipelineResult, () => scheduleHide(1800))
-  pipelineEvents.on(IpcChannel.PipelineError, () => scheduleHide(2000))
+  // 出错也要先 show：配置缺失这类错误在 beginRecording 里就直接返回了，从来没
+  // 发过 PipelineStatus，浮窗还没显示过。只 scheduleHide 的话用户按了热键屏幕上
+  // 什么都不会发生，看起来就是"静默失败"。
+  pipelineEvents.on(IpcChannel.PipelineError, () => {
+    showCaption()
+    scheduleHide(ERROR_VISIBLE_MS)
+  })
 }
