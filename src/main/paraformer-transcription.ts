@@ -106,7 +106,6 @@ function flushPendingChunks(): void {
   const queued = pendingChunks
   pendingChunks = []
   for (const chunk of queued) socket?.send(chunk)
-  if (queued.length > 0) console.log(`[paraformer] 补发了 ${queued.length} 个握手期间缓冲的音频块`)
 }
 
 function buildRunTask(): string {
@@ -164,7 +163,9 @@ export function startParaformerSession(listener: StreamListener): Promise<void> 
     console.error('[paraformer] WebSocket 错误')
   })
   ws.addEventListener('close', (event) => {
-    console.log(`[paraformer] 连接关闭 code=${event.code}`)
+    console.log(
+      `[paraformer] 连接关闭 code=${event.code} reason=${JSON.stringify(event.reason)} wasClean=${event.wasClean}`,
+    )
   })
 
   return new Promise((resolve, reject) => {
