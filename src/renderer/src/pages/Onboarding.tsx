@@ -4,7 +4,8 @@ import { Card, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
-import logoUrl from '../assets/logo.png'
+import { FastMark } from '../components/FastMark'
+import logoUrl from '../assets/logo-home.png'
 
 type Step = 1 | 2 | 3 | 4
 
@@ -214,9 +215,13 @@ export function Onboarding({
             <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-[26px]">
               🎙️
             </div>
-            <CardTitle className="text-[19px] font-bold">配置快速识别</CardTitle>
+            <CardTitle className="relative inline-block text-[19px] font-bold">
+              配置快速识别
+              {/* 标题 19px，角标跟着放大一档才压得住。 */}
+              <FastMark className="-top-1 -right-5 text-[17px]" />
+            </CardTitle>
             <CardDescription className="max-w-[380px] text-[13px] leading-relaxed">
-              之后随时可以在设置中更换或补充其他引擎。没有 API Key 也能跳过，稍后由备用引擎兜底。
+              之后随时可以在设置中更换或补充其他引擎。没有 API Key 也能跳过，之后在设置里把转录模式切到「普通」即可。
             </CardDescription>
 
             <div className="flex w-full max-w-[380px] gap-2">

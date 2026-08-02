@@ -255,6 +255,7 @@ body,
 }
 
 .caption-provider {
+  position: relative;
   flex-shrink: 0;
   padding: 2.5px 8px;
   border-radius: 999px;
@@ -264,6 +265,18 @@ body,
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.02em;
+}
+
+/* 「快速」的闪电角标。浮窗是深色半透明背景，用比 App 内更亮的琥珀色才够醒目。 */
+.caption-provider-mark {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  font-size: 13px;
+  line-height: 1;
+  color: #ffc857;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
 }
 
 /* 次要提示，比 provider 标签更淡，不抢主状态文案的注意力 */

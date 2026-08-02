@@ -15,10 +15,11 @@
 ## ✨ 功能特性
 
 - **全局热键录音**：默认 `⌃ /`（Ctrl+/），按住说话、松开自动处理并粘贴；热键可在设置里自定义并实时校验冲突
-- **实时转录**：接入阿里云 DashScope Paraformer 流式识别，边说边出字，中文场景延迟低
-- **备用转录**：未配置流式识别时，自动降级为 SiliconFlow / Groq 整段转录
+- **快速模式** ⚡：接入阿里云 DashScope Paraformer 流式识别，边说边出字，中文场景延迟低
+- **普通模式**：SiliconFlow / Groq 整段转录，录完一次性转写，速度稍慢但对长句更稳
 - **AI 润色**：转写结果可选交给 LLM（默认 DeepSeek，兼容任意 OpenAI 协议服务）整理表达，支持自定义 System Prompt
 - **录音悬浮字幕**：录音/转写/润色/粘贴各阶段状态实时展示在屏幕悬浮条上，支持打字机效果预览
+- **失败不静默**：API Key 未填、请求出错等情况都会在悬浮条上给出明确提示，不会出现「按了热键却什么都没发生」
 - **历史记录**：转写结果本地持久化（`history.json`，保留 30 天/最近 200 条），主页展示最近记录，支持复制
 - **权限引导**：首次启动检测麦克风、辅助功能权限，未授权时引导至系统设置并提示重启生效
 - **系统通知与提示音**：录音开始/结束、转写完成/失败均有系统通知与可选提示音
@@ -78,7 +79,7 @@ pnpm run release:upload
 首次启动会进入 4 步引导流程（权限授权 → 转录服务 → AI 润色 → 完成），也可以随时在应用内「设置」页调整。所有配置项均可在应用内配置并本地持久化，无需手动编辑文件；如需通过环境变量预置默认值，可参考 `.env.example` 创建 `.env`：
 
 ```env
-# 转录服务：siliconflow | groq（流式未配置时的兜底方案）
+# 普通模式的转录服务：siliconflow | groq
 TRANSCRIPTION_PROVIDER=siliconflow
 SILICONFLOW_API_KEY=your-api-key-here
 SILICONFLOW_API_URL=https://api.siliconflow.cn/v1/audio/transcriptions
@@ -89,7 +90,8 @@ GROQ_MODEL=whisper-large-v3-turbo
 
 AUDIO_SAMPLE_RATE=16000
 
-# 流式识别（默认开启，未配置 DASHSCOPE_API_KEY 时自动降级为上面的整段转录）
+# 快速模式（默认开启。开启但未填 DASHSCOPE_API_KEY 时会直接提示未配置，
+# 不会自动改用普通模式——想用普通模式请把 STREAMING_ENABLED 设为 false）
 STREAMING_ENABLED=true
 DASHSCOPE_API_KEY=your-dashscope-api-key-here
 
@@ -111,10 +113,12 @@ NOTIFICATION_SOUND_ENABLED=true
 
 | 用途 | 服务商 | 获取地址 |
 | --- | --- | --- |
-| 实时转录（推荐） | 阿里云 DashScope（Paraformer） | https://dashscope.console.aliyun.com |
-| 整段转录（免费兜底） | SiliconFlow | https://siliconflow.cn |
-| 整段转录（备选） | Groq | https://groq.com |
+| 快速模式 ⚡（推荐） | 阿里云 DashScope（Paraformer） | https://dashscope.console.aliyun.com |
+| 普通模式（免费） | SiliconFlow | https://siliconflow.cn |
+| 普通模式（备选） | Groq | https://groq.com |
 | AI 润色 | DeepSeek / OpenAI 协议兼容服务 | https://platform.deepseek.com |
+
+> 应用内统一用「快速 / 普通」称呼这两种模式，界面上不出现具体服务商名称。带 ⚡ 角标的即为快速模式。
 
 ---
 
@@ -147,7 +151,9 @@ NOTIFICATION_SOUND_ENABLED=true
 | 热键无响应 | 检查「辅助功能」权限是否已授予，若刚授权需重启应用 |
 | 粘贴失败 | 检查「辅助功能」权限；查看悬浮条报错提示 |
 | 转录为空/失败 | 检查麦克风权限和转录服务 API Key 是否正确 |
-| 流式识别不生效 | 确认已配置 `DASHSCOPE_API_KEY`，否则会自动降级为整段转录 |
+| 悬浮条提示「快速模式 API Key 未设置」 | 在设置页填写快速模式的 API Key；或把转录模式切到「普通」 |
+| 结果没经过润色 | 若开了润色开关却没填 Key，会跳过润色直接粘贴原文，并弹通知说明 |
+| 想看详细报错 | 悬浮条只显示归类后的简短提示，完整的上游返回体在开发者控制台 |
 | 想看历史记录 | 打开应用「历史」页，本地存储于 `~/Library/Application Support/冬瓜速记/history.json` |
 
 ---

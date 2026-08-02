@@ -118,6 +118,18 @@ function App(): React.JSX.Element {
           setInterval(fire, 1500)
         }}
       />
+      {/* 未配置是最长的一条错误文案，单独放一格盯着它别撑破胶囊 */}
+      <Cell
+        tag="未配置 / error"
+        drive={(b) => {
+          const fire = (): void =>
+            b.emitError({
+              message: '语音转录未配置：请在设置里填写 API Key',
+            } as PipelineErrorPayload)
+          fire()
+          setInterval(fire, 1500)
+        }}
+      />
     </>
   )
 }

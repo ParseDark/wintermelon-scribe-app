@@ -6,6 +6,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Separator } from '../components/ui/separator'
 import { TranscriptRow } from '../components/TranscriptRow'
+import { FastMark } from '../components/FastMark'
 
 export function Home({
   config,
@@ -82,8 +83,9 @@ export function Home({
         <Separator />
         <div className="grid grid-cols-3 gap-6 px-7 py-5">
           <div className="flex flex-col gap-1">
-            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <span className="relative inline-block w-fit text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
               快速模式
+              <FastMark />
             </span>
             <span className="flex items-center gap-1.5 text-[13px] font-semibold">
               <span className={`size-1.5 rounded-full ${streamingOk ? 'bg-success' : 'bg-destructive'}`} />

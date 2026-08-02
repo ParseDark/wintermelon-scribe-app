@@ -23,6 +23,7 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -55,6 +56,8 @@
   --destructive-foreground: oklch(0.985 0 0);
   --success: oklch(0.6 0.118 184.704);
   --success-foreground: oklch(0.985 0 0);
+  /* 「快速」闪电角标专用的琥珀色。浅色背景下压暗一档才不会发虚。 */
+  --warning: oklch(0.72 0.17 70);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -81,6 +84,8 @@
       --destructive-foreground: oklch(0.985 0 0);
       --success: oklch(0.696 0.17 162.48);
       --success-foreground: oklch(0.145 0 0);
+      /* 深色背景上提亮，保持和浅色模式相当的视觉重量。 */
+      --warning: oklch(0.82 0.16 78);
       --border: oklch(1 0 0 / 10%);
       --input: oklch(1 0 0 / 15%);
       --ring: oklch(0.556 0 0);

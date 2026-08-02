@@ -1,6 +1,7 @@
 import type { HistoryEntry } from '../../../shared/ipc'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
+import { FastMark } from './FastMark'
 
 const PROVIDER_LABEL: Record<string, string> = {
   paraformer: '快速',
@@ -82,7 +83,12 @@ export function TranscriptRow({
 
   const badges = (
     <div className="flex shrink-0 gap-1.5">
-      {entry.provider && <Badge variant="secondary">{PROVIDER_LABEL[entry.provider] ?? entry.provider}</Badge>}
+      {entry.provider && (
+        <Badge variant="secondary" className="relative">
+          {PROVIDER_LABEL[entry.provider] ?? entry.provider}
+          {entry.provider === 'paraformer' && <FastMark />}
+        </Badge>
+      )}
       {entry.llmApplied && <Badge>已润色</Badge>}
     </div>
   )

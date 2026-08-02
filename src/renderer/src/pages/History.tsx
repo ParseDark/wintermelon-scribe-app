@@ -142,6 +142,13 @@ export function History(): React.JSX.Element {
                 onClick={() => setFilter(item.value)}
               >
                 {item.label}
+                {/* 这一排是 overflow-x-auto，绝对定位的角标会被裁掉，改成行内跟在
+                    文字后面。 */}
+                {item.value === 'paraformer' && (
+                  <span aria-hidden="true" className="ml-0.5 text-[12px] leading-none text-warning">
+                    ⚡
+                  </span>
+                )}
               </Badge>
             ))}
           </div>

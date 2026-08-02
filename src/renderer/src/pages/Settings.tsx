@@ -139,7 +139,7 @@ export function Settings({
                   patch({ streaming: { ...streaming, enabled: next === 'fast' } })
                 }
                 options={[
-                  { value: 'fast', label: '快速' },
+                  { value: 'fast', label: '快速', mark: true },
                   { value: 'standard', label: '普通' },
                 ]}
               />
@@ -148,7 +148,7 @@ export function Settings({
               <CardContent className="flex flex-col gap-4 pt-0">
                 <Field
                   label="API Key"
-                  error={streamingKeyMissing ? '未配置密钥，将自动改用普通模式转录' : undefined}
+                  error={streamingKeyMissing ? '未填写密钥，快速模式将无法使用' : undefined}
                 >
                   <SecretInput
                     value={streaming.dashscopeApiKey}

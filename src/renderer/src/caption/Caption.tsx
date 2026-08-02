@@ -185,7 +185,14 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
         )}
 
         {provider && view.kind !== 'error' && (
-          <span className="caption-provider">{PROVIDER_LABEL[provider]}</span>
+          <span className="caption-provider">
+            {PROVIDER_LABEL[provider]}
+            {provider === 'paraformer' && (
+              <span className="caption-provider-mark" aria-hidden="true">
+                ⚡
+              </span>
+            )}
+          </span>
         )}
         {cancellable && <span className="caption-esc-hint">Esc 终止</span>}
       </div>

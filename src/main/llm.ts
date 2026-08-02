@@ -1,5 +1,6 @@
 import OpenAI from 'openai'
 import { config } from './config'
+import { describeHttpFailure } from './api-error'
 import { DEFAULT_LLM_PROMPT } from '../shared/ipc'
 
 export interface LlmResult {
@@ -59,7 +60,7 @@ export async function processWithLlm(
   text: string,
   onDelta?: (accumulated: string) => void,
 ): Promise<LlmResult> {
-  if (!config.llm.apiKey) throw new Error('OpenAI API 未配置，请设置 OPENAI_API_KEY')
+  if (!config.llm.apiKey) throw new Error('润色 API Key 未设置，请在设置里填写')
 
   const start = Date.now()
   const client = createClient(config.llm.apiBase, config.llm.apiKey)
@@ -91,7 +92,9 @@ export async function processWithLlm(
     }
   } catch (error) {
     if (error instanceof OpenAI.APIError) {
-      throw new Error(`LLM API 请求失败 (${error.status}): ${JSON.stringify(error.error ?? error.message)}`)
+      // 同 transcription：详情留在控制台，用户只看到归类后的说法。
+      console.error(`[llm] 润色请求失败 (${error.status})`, error.error ?? error.message)
+      throw new Error(describeHttpFailure(error.status ?? 0, '润色'))
     }
     throw error
   }

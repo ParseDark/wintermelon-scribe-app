@@ -1,4 +1,5 @@
 import { config } from './config'
+import { describeHttpFailure } from './api-error'
 
 export interface TranscriptionResult {
   text: string
@@ -30,8 +31,11 @@ async function callTranscriptionApi(
   const inferenceTime = (Date.now() - start) / 1000
 
   if (!response.ok) {
+    // 上游返回体会带上服务商名字、接口地址，偶尔还会回显 key 的片段，而这条消息
+    // 会直接显示在悬浮字幕里。给用户看归类后的说法，原始内容只留在控制台。
     const errorBody = await response.text()
-    throw new Error(`转录 API 请求失败 (${response.status}): ${errorBody}`)
+    console.error(`[transcription] 转录请求失败 (${response.status})`, errorBody)
+    throw new Error(describeHttpFailure(response.status, '转录'))
   }
 
   const result = (await response.json()) as { text?: string }
@@ -46,14 +50,14 @@ export function isTranscriptionConfigured(): boolean {
 
 export async function transcribe(audio: Buffer): Promise<TranscriptionResult> {
   if (config.transcriptionProvider === 'groq') {
-    if (!config.groq.apiKey) throw new Error('Groq API 未配置，请设置 GROQ_API_KEY')
+    if (!config.groq.apiKey) throw new Error('普通模式 API Key 未设置，请在设置里填写')
     return callTranscriptionApi(config.groq.apiUrl, config.groq.apiKey, config.groq.model, audio, {
       temperature: '0',
       response_format: 'verbose_json',
     })
   }
 
-  if (!config.siliconflow.apiKey) throw new Error('SiliconFlow API 未配置，请设置 SILICONFLOW_API_KEY')
+  if (!config.siliconflow.apiKey) throw new Error('普通模式 API Key 未设置，请在设置里填写')
   return callTranscriptionApi(
     config.siliconflow.apiUrl,
     config.siliconflow.apiKey,

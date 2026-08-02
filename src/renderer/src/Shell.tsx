@@ -5,7 +5,7 @@ import { Home } from './pages/Home'
 import { History } from './pages/History'
 import { Settings } from './pages/Settings'
 import { Onboarding } from './pages/Onboarding'
-import logoUrl from './assets/logo.png'
+import logoUrl from './assets/logo-home.png'
 import './App.css'
 
 function Shell(): React.JSX.Element {
@@ -61,8 +61,8 @@ function Shell(): React.JSX.Element {
           避免头部变高——那和"面板整体更矮"的目标相反。 */}
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background/85 px-6 py-2 backdrop-blur-xl">
         <div className="flex items-center gap-2.5">
-          {/* logo 自带圆形底盘，不需要再套 bg-primary 的方块背景 */}
-          <img src={logoUrl} alt="" className="size-12 shrink-0" />
+          {/* 透明底的方形头像，本身接近正圆，不需要再套底盘或圆角裁切 */}
+          <img src={logoUrl} alt="" className="size-11 shrink-0 object-contain" />
           <div className="text-[14px] font-semibold tracking-tight">冬瓜速记</div>
         </div>
         <NavTabs value={view} onChange={setView} />

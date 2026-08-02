@@ -72,12 +72,15 @@ export function beginRecording(): void {
   // 配置缺失时这一轮根本起不来。此处 return 之前必须把错误播出去（浮窗会因此
   // 弹出并显示原因），否则用户按了热键屏幕上毫无反应，无从判断是没填 Key 还是
   // 热键没生效。
+  // 面向用户的文案统一用「快速 / 普通」这套模式名，不出现具体服务商（DashScope、
+  // SiliconFlow…）：那是实现细节，用户在设置页面对的也是同一套模式名，暴露厂商
+  // 只会让人对不上号。
   if (streaming && !isStreamingConfigured()) {
-    emitError('transcribing', '快速模式未配置：请在设置里填写 DashScope API Key')
+    emitError('transcribing', '快速模式 API Key 未设置，请在设置里填写')
     return
   }
   if (!streaming && !isTranscriptionConfigured()) {
-    emitError('transcribing', '语音转录未配置：请在设置里填写 API Key')
+    emitError('transcribing', '普通模式 API Key 未设置，请在设置里填写')
     return
   }
 
@@ -149,7 +152,7 @@ export async function endRecordingAndProcess(): Promise<void> {
     // 开了润色却没填 Key：以前这里静默走 else 分支，用户拿到的是未润色的原文，
     // 却完全不知道润色没跑过。提示一次，但不中断——转录结果本身仍然有效，照常粘贴。
     if (isLlmEnabledButUnconfigured()) {
-      notify('润色已跳过', '未填写 LLM API Key，已直接粘贴原文')
+      notify('润色已跳过', '润色 API Key 未设置，已直接粘贴原文')
     }
 
     if (llmApplied) {
