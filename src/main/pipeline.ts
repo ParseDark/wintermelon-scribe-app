@@ -144,12 +144,17 @@ export async function endRecordingAndProcess(): Promise<void> {
     if (llmApplied) {
       emitStatus('llm-processing')
       try {
-        const llmResult = await processWithLlm(rawText)
+        const llmResult = await processWithLlm(rawText, (accumulated) =>
+          emitStreamingTranscript({ text: accumulated, isFinal: false }),
+        )
         if (llmResult.text) {
           finalText = llmResult.text
           llmTime = llmResult.processTime
+          emitStreamingTranscript({ text: finalText, isFinal: true })
         }
       } catch (error) {
+        // 流式中途失败：已经吐给悬浮字幕的润色片段作废，finalText 保持
+        // 原文（rawText），不粘贴被截断的半截润色结果。
         emitError('llm-processing', error instanceof Error ? error.message : String(error))
       }
     }

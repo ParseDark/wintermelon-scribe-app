@@ -47,28 +47,40 @@ export async function listLlmModels(apiBase: string, apiKey: string): Promise<st
   return models
 }
 
-export async function processWithLlm(text: string): Promise<LlmResult> {
+export async function processWithLlm(
+  text: string,
+  onDelta?: (accumulated: string) => void,
+): Promise<LlmResult> {
   if (!config.llm.apiKey) throw new Error('OpenAI API 未配置，请设置 OPENAI_API_KEY')
 
   const start = Date.now()
   const client = createClient(config.llm.apiBase, config.llm.apiKey)
 
-  let completion: OpenAI.Chat.Completions.ChatCompletion
+  let accumulated = ''
   try {
-    completion = await client.chat.completions.create({
+    // 不传 temperature / max_tokens：润色是"照原意整理一遍"，采样温度和长度上限
+    // 交给服务端默认值即可；显式传值反而会在部分模型上被拒绝（只接受默认温度、
+    // 或改用 max_completion_tokens）。
+    // 关掉 thinking：这是格式整理任务，不需要推理链，开 thinking 只会增加延迟和 token 消耗。
+    // thinking/reasoning_effort 是部分兼容服务（如 DeepSeek）的私有扩展字段，不在官方类型里，用
+    // 类型断言透传（stream:true 分支下 @ts-expect-error 的报错行会漂移到整个 object literal，不稳定）。
+    const stream = await client.chat.completions.create({
       model: config.llm.model,
       messages: [
         { role: 'system', content: config.llm.customPrompt || DEFAULT_LLM_PROMPT },
         { role: 'user', content: text },
       ],
-      // 不传 temperature / max_tokens：润色是"照原意整理一遍"，采样温度和长度上限
-      // 交给服务端默认值即可；显式传值反而会在部分模型上被拒绝（只接受默认温度、
-      // 或改用 max_completion_tokens）。
-      // 关掉 thinking：这是格式整理任务，不需要推理链，开 thinking 只会增加延迟和 token 消耗。
-      // @ts-expect-error thinking/reasoning_effort 是部分兼容服务（如 DeepSeek）的私有扩展字段，不在官方类型里
       thinking: { type: 'disabled' },
       reasoning_effort: 'none',
-    })
+      stream: true,
+    } as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming)
+
+    for await (const chunk of stream) {
+      const delta = chunk.choices[0]?.delta?.content
+      if (!delta) continue
+      accumulated += delta
+      onDelta?.(accumulated)
+    }
   } catch (error) {
     if (error instanceof OpenAI.APIError) {
       throw new Error(`LLM API 请求失败 (${error.status}): ${JSON.stringify(error.error ?? error.message)}`)
@@ -77,5 +89,5 @@ export async function processWithLlm(text: string): Promise<LlmResult> {
   }
 
   const processTime = (Date.now() - start) / 1000
-  return { text: completion.choices[0]?.message?.content ?? '', processTime }
+  return { text: accumulated, processTime }
 }
