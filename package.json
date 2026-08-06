@@ -11,7 +11,7 @@
     "lint": "oxlint",
     "preview": "electron-vite preview",
     "build:mac": "npm run build && electron-builder --mac",
-    "release:upload": "npm run build:mac && node scripts/upload-release-to-r2.mjs"
+    "release:upload": "node scripts/upload-release-to-r2.mjs"
   },
   "build": {
     "appId": "com.parsedark.wintermelon-scribe",
