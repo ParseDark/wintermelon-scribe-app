@@ -20,6 +20,7 @@ import {
 } from './permissions'
 import { listLlmModels } from './llm'
 import { pasteToCursor } from './paste'
+import { getAuthStatus, getQuota, signIn, signOut, signUp } from './auth-service'
 import { IpcChannel, type AppConfig, type LlmModelsResult } from '../shared/ipc'
 
 let mainWindow: BrowserWindow | null = null
@@ -106,6 +107,11 @@ ipcMain.handle(
 ipcMain.handle(IpcChannel.HotkeyPause, () => pauseGlobalHotkey())
 ipcMain.handle(IpcChannel.HotkeyResume, () => resumeGlobalHotkey())
 ipcMain.handle(IpcChannel.PasteText, (_event, text: string) => pasteToCursor(text))
+ipcMain.handle(IpcChannel.AuthStatus, () => getAuthStatus())
+ipcMain.handle(IpcChannel.AuthSignIn, (_event, email: string, password: string) => signIn(email, password))
+ipcMain.handle(IpcChannel.AuthSignUp, (_event, email: string, password: string) => signUp(email, password))
+ipcMain.handle(IpcChannel.AuthSignOut, () => signOut())
+ipcMain.handle(IpcChannel.AuthQuota, () => getQuota())
 
 app.whenReady().then(() => {
   // 必须在 registerGlobalHotkey() 之前采样：uIOhook.start() 之后再读就分不清

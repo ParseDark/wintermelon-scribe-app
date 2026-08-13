@@ -10,6 +10,9 @@ import {
   type HistoryEntry,
   type PermissionsStatus,
   type LlmModelsResult,
+  type AuthStatus,
+  type AuthResult,
+  type QuotaInfo,
 } from '../shared/ipc'
 
 function subscribe<T>(channel: string, callback: (payload: T) => void): () => void {
@@ -46,6 +49,13 @@ const scribeBridge = {
   pauseHotkey: (): Promise<void> => ipcRenderer.invoke(IpcChannel.HotkeyPause),
   resumeHotkey: (): Promise<void> => ipcRenderer.invoke(IpcChannel.HotkeyResume),
   pasteText: (text: string): Promise<boolean> => ipcRenderer.invoke(IpcChannel.PasteText, text),
+  getAuthStatus: (): Promise<AuthStatus> => ipcRenderer.invoke(IpcChannel.AuthStatus),
+  signIn: (email: string, password: string): Promise<AuthResult> =>
+    ipcRenderer.invoke(IpcChannel.AuthSignIn, email, password),
+  signUp: (email: string, password: string): Promise<AuthResult> =>
+    ipcRenderer.invoke(IpcChannel.AuthSignUp, email, password),
+  signOut: (): Promise<void> => ipcRenderer.invoke(IpcChannel.AuthSignOut),
+  getQuota: (): Promise<QuotaInfo | null> => ipcRenderer.invoke(IpcChannel.AuthQuota),
 }
 
 if (process.contextIsolated) {

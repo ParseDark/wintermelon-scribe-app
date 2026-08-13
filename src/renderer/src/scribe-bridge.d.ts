@@ -7,6 +7,9 @@ import type {
   HistoryEntry,
   PermissionsStatus,
   LlmModelsResult,
+  AuthStatus,
+  AuthResult,
+  QuotaInfo,
 } from '../../shared/ipc'
 
 interface ScribeBridge {
@@ -28,6 +31,11 @@ interface ScribeBridge {
   pauseHotkey: () => Promise<void>
   resumeHotkey: () => Promise<void>
   pasteText: (text: string) => Promise<boolean>
+  getAuthStatus: () => Promise<AuthStatus>
+  signIn: (email: string, password: string) => Promise<AuthResult>
+  signUp: (email: string, password: string) => Promise<AuthResult>
+  signOut: () => Promise<void>
+  getQuota: () => Promise<QuotaInfo | null>
 }
 
 declare global {

@@ -35,10 +35,17 @@ function defaultsFromEnv(): AppConfig {
     audio: {
       sampleRate: Number(process.env.AUDIO_SAMPLE_RATE || '16000'),
     },
+    service: {
+      // apiUrl 是实际请求地址：本地必须用 127.0.0.1，因为 localhost 会解析到 IPv6
+      // 上的其它进程（本机 bark 服务也占了 3000 端口）。
+      // authOrigin 是 Better Auth CSRF 校验用的 Origin，必须与服务端 AUTH_BASE_URL 一致。
+      apiUrl: process.env.TRANSCRIPTION_SERVICE_API_URL || 'http://127.0.0.1:4000',
+      gatewayUrl: process.env.TRANSCRIPTION_SERVICE_GATEWAY_URL || 'ws://127.0.0.1:8080/v1/asr',
+      authOrigin: process.env.TRANSCRIPTION_SERVICE_AUTH_ORIGIN || 'http://localhost:4000',
+    },
     streaming: {
       enabled: bool(process.env.STREAMING_ENABLED, true),
       provider: 'paraformer',
-      dashscopeApiKey: process.env.DASHSCOPE_API_KEY || '',
       paraformerModel: process.env.ALIYUN_STT_MODEL || 'paraformer-realtime-v2',
       languageHints: (process.env.ALIYUN_STT_LANGUAGE_HINTS || 'zh,en')
         .split(',')
@@ -77,7 +84,10 @@ function readPersistedConfig(): AppConfig {
       siliconflow: { ...defaults.siliconflow, ...persisted.siliconflow },
       groq: { ...defaults.groq, ...persisted.groq },
       audio: { ...defaults.audio, ...persisted.audio },
-      streaming: { ...defaults.streaming, ...persisted.streaming },
+      // service 是部署地址，始终读 .env 默认值，不被持久化配置覆盖——
+      // 否则早期版本存进去的 localhost 会一直挡住新的 127.0.0.1。
+      service: defaults.service,
+      streaming: pickStreaming({ ...defaults.streaming, ...persisted.streaming }),
       llm: pickLlm({ ...defaults.llm, ...persisted.llm }),
       notification: { ...defaults.notification, ...persisted.notification },
       // 配置文件可能是手改的或来自更早的版本，存着一个不合法（甚至根本触发不了）
@@ -114,6 +124,21 @@ function pickLlm(llm: AppConfig['llm'] & Record<string, unknown>): AppConfig['ll
   }
 }
 
+// 同理：早期版本把 DASHSCOPE_API_KEY 存进了 streaming，接入转录服务后不再需要，
+// 这里按当前字段白名单取值，把遗留的 dashscopeApiKey 清掉。
+function pickStreaming(
+  streaming: AppConfig['streaming'] & Record<string, unknown>,
+): AppConfig['streaming'] {
+  return {
+    enabled: streaming.enabled,
+    provider: streaming.provider,
+    paraformerModel: streaming.paraformerModel,
+    languageHints: streaming.languageHints,
+    semanticPunctuation: streaming.semanticPunctuation,
+    disfluencyRemoval: streaming.disfluencyRemoval,
+  }
+}
+
 function writePersistedConfig(next: AppConfig): void {
   writeFileSync(configFilePath, JSON.stringify(next, null, 2), 'utf-8')
 }
@@ -132,6 +157,7 @@ export function updateConfig(partial: Partial<AppConfig>): AppConfig {
     siliconflow: { ...config.siliconflow, ...partial.siliconflow },
     groq: { ...config.groq, ...partial.groq },
     audio: { ...config.audio, ...partial.audio },
+    service: config.service,
     streaming: { ...config.streaming, ...partial.streaming },
     llm: { ...config.llm, ...partial.llm },
     notification: { ...config.notification, ...partial.notification },

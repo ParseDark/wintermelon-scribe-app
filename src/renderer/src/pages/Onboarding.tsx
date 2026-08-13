@@ -4,6 +4,7 @@ import { Card, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
+import { SecretInput } from '../components/ui/secret-input'
 import { FastMark } from '../components/FastMark'
 import logoUrl from '../assets/logo-home.png'
 
@@ -40,9 +41,12 @@ export function Onboarding({
   initialStep?: Step
 }): React.JSX.Element {
   const [step, setStep] = useState<Step>(initialStep)
-  const [dashscopeApiKey, setDashscopeApiKey] = useState(config.streaming.dashscopeApiKey)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loggedInEmail, setLoggedInEmail] = useState<string | null>(null)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [authLoading, setAuthLoading] = useState(false)
   const [permissions, setPermissions] = useState<PermissionsStatus | null>(null)
-  const [keyTestState, setKeyTestState] = useState<'idle' | 'checking' | 'ok' | 'bad'>('idle')
 
   function checkPerms(): void {
     window.scribeBridge.checkPermissions().then(setPermissions)
@@ -63,25 +67,22 @@ export function Onboarding({
     return () => window.removeEventListener('focus', onFocus)
   }, [step])
 
-  async function handleTestKey(): Promise<void> {
-    setKeyTestState('checking')
-    // 简化实现：先做格式校验。DashScope key 一般以 sk- 开头且长度充足；
-    // 真正的连接校验需要独立于现有流式会话的探测逻辑，此处先用格式检查代替，
-    // 避免和正在录音的会话状态冲突。
-    await new Promise((resolve) => setTimeout(resolve, 400))
-    setKeyTestState(dashscopeApiKey.trim().length > 8 ? 'ok' : 'bad')
+  async function handleAuth(mode: 'signIn' | 'signUp'): Promise<void> {
+    setAuthLoading(true)
+    setAuthError(null)
+    const result =
+      mode === 'signIn'
+        ? await window.scribeBridge.signIn(email.trim(), password)
+        : await window.scribeBridge.signUp(email.trim(), password)
+    setAuthLoading(false)
+    if (result.ok) setLoggedInEmail(result.status.email ?? email.trim())
+    else setAuthError(result.message)
   }
 
   async function handleFinish(): Promise<void> {
-    const key = dashscopeApiKey.trim()
     const saved = await window.scribeBridge.setConfig({
-      streaming: {
-        ...config.streaming,
-        dashscopeApiKey: key,
-        // 用户在引导里填了 key 就说明想用流式识别，直接打开开关。
-        // 否则 enabled 可能还是 .env / 上次设置里的 false，key 填了也不生效。
-        enabled: key ? true : config.streaming.enabled,
-      },
+      // 登录了就用快速模式；跳过则保持现状，之后在设置里切换。
+      streaming: loggedInEmail ? { ...config.streaming, enabled: true } : config.streaming,
       onboarded: true,
     })
     onComplete(saved)
@@ -209,44 +210,61 @@ export function Onboarding({
 
       {step === 3 && (
         <>
-          <StepLabel step={3} title="配置识别引擎" />
+          <StepLabel step={3} title="登录账号" />
           <Card className="flex flex-col items-center gap-4 px-7 py-8 text-center">
             <StepDots step={3} />
             <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-[26px]">
-              🎙️
+              👤
             </div>
             <CardTitle className="relative inline-block text-[19px] font-bold">
-              配置快速识别
+              登录账号
               {/* 标题 19px，角标跟着放大一档才压得住。 */}
               <FastMark className="-top-1 -right-5 text-[17px]" />
             </CardTitle>
             <CardDescription className="max-w-[380px] text-[13px] leading-relaxed">
-              之后随时可以在设置中更换或补充其他引擎。没有 API Key 也能跳过，之后在设置里把转录模式切到「普通」即可。
+              登录后即可使用快速识别。没有账号也可以先跳过，稍后在设置里注册，或把转录模式切到「普通」。
             </CardDescription>
 
-            <div className="flex w-full max-w-[380px] gap-2">
-              <Input
-                value={dashscopeApiKey}
-                onChange={(e) => {
-                  setDashscopeApiKey(e.target.value)
-                  setKeyTestState('idle')
-                }}
-                placeholder="sk-... 粘贴 API Key"
-                className="font-mono"
-              />
-              <Button variant="outline" onClick={handleTestKey} disabled={keyTestState === 'checking'}>
-                测试
-              </Button>
-            </div>
-            {keyTestState === 'ok' && (
-              <div className="flex items-center gap-1 text-[11px] font-semibold text-success">
-                ✓ 格式校验通过
+            {loggedInEmail ? (
+              <div className="flex w-full max-w-[380px] items-center justify-center gap-1 text-[13px] font-semibold text-success">
+                ✓ 已登录 {loggedInEmail}
               </div>
-            )}
-            {keyTestState === 'bad' && (
-              <div className="text-[11px] font-semibold text-destructive">
-                密钥格式看起来不对，请检查后重试
-              </div>
+            ) : (
+              <>
+                <div className="flex w-full max-w-[380px] flex-col gap-2 text-left">
+                  <Input
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="邮箱"
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                  <SecretInput
+                    value={password}
+                    placeholder="密码"
+                    invalid={Boolean(authError)}
+                    onValueChange={setPassword}
+                  />
+                  {authError && <div className="text-[11px] text-destructive">{authError}</div>}
+                </div>
+                <div className="flex w-full max-w-[380px] gap-2">
+                  <Button
+                    className="flex-1"
+                    disabled={authLoading || !email.trim() || !password}
+                    onClick={() => handleAuth('signIn')}
+                  >
+                    {authLoading ? '请稍候...' : '登录'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    disabled={authLoading || !email.trim() || !password}
+                    onClick={() => handleAuth('signUp')}
+                  >
+                    注册新账号
+                  </Button>
+                </div>
+              </>
             )}
 
             <div className="flex w-full max-w-[380px] gap-2">
@@ -260,12 +278,7 @@ export function Onboarding({
             <Button
               variant="link"
               className="text-muted-foreground"
-              onClick={() => {
-                // 跳过即放弃本次输入，恢复成已保存的值——重新进引导（例如权限被
-                // 撤销）时不能把用户原本可用的 key 清掉。
-                setDashscopeApiKey(config.streaming.dashscopeApiKey)
-                setStep(4)
-              }}
+              onClick={() => setStep(4)}
             >
               暂时跳过，稍后在设置中配置
             </Button>

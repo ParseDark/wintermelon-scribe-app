@@ -1,17 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { config } from './config'
+import { getAccessToken, isLoggedIn } from './auth-service'
 import type { StreamListener } from './streaming-types'
 
-// 阿里云 DashScope 实时语音识别（paraformer-realtime-v2）。
+// 实时语音识别（paraformer-realtime-v2）。
 //
-// 官方 Python SDK 走的是 WebSocket 协议，这里按同样的报文格式直接对接，避免在
-// Electron 主进程里引入 Python/SDK 依赖。协议要点（对齐 dashscope 源码）：
-//   - 端点 wss://dashscope.aliyuncs.com/api-ws/v1/inference
-//   - 鉴权走 Authorization: bearer <key> 请求头
+// 不再直连 DashScope，改走自建网关（/v1/asr）：网关持有 DashScope key、负责 JWT
+// 验签和计费，客户端只带自己的短命 JWT。协议要点不变（与 dashscope 对齐）：
 //   - 文本帧 { header: { action, task_id, streaming }, payload: {...} }
 //   - 音频以二进制帧直接发送（即 continue-task，无需再包 JSON）
 //   - 事件：task-started / result-generated / task-finished / task-failed
-const ENDPOINT = 'wss://dashscope.aliyuncs.com/api-ws/v1/inference'
+//   - task_id 由客户端生成，网关会双向重写，客户端无需感知
 
 interface DashScopeMessage {
   header?: {
@@ -44,7 +43,7 @@ let sentences = new Map<number, string>()
 let latestPartial = ''
 
 export function isParaformerConfigured(): boolean {
-  return config.streaming.enabled && Boolean(config.streaming.dashscopeApiKey)
+  return config.streaming.enabled && isLoggedIn()
 }
 
 function isOpen(): boolean {
@@ -132,7 +131,7 @@ function buildRunTask(): string {
   })
 }
 
-export function startParaformerSession(listener: StreamListener): Promise<void> {
+export async function startParaformerSession(listener: StreamListener): Promise<void> {
   onUpdate = listener
   pendingChunks = []
   sentences = new Map()
@@ -142,14 +141,13 @@ export function startParaformerSession(listener: StreamListener): Promise<void> 
   sessionId += 1
   const mySession = sessionId
 
-  // DashScope 用 Authorization 请求头鉴权。
+  // 先换 JWT 再连网关。网关只在建连时校验一次 JWT，15 分钟有效期足够覆盖单次录音。
   // Node 的 undici WebSocket 支持 headers 选项，但标准 DOM 类型里没有，故此处断言。
-  //
-  // 注意：不要加 X-DashScope-DataInspection 头。实测带上它握手会直接被拒（close
-  // 1006），而只带 Authorization 可以正常建连；该头本身只用于开启内容审查日志。
-  const ws = new WebSocket(ENDPOINT, {
+  const token = await getAccessToken()
+
+  const ws = new WebSocket(config.service.gatewayUrl, {
     headers: {
-      Authorization: `bearer ${config.streaming.dashscopeApiKey}`,
+      Authorization: `Bearer ${token}`,
     },
   } as unknown as ConstructorParameters<typeof WebSocket>[1])
   ws.binaryType = 'arraybuffer'

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AppConfig, HistoryEntry } from '../../../shared/ipc'
+import type { AppConfig, AuthStatus, HistoryEntry } from '../../../shared/ipc'
 import type { View } from '../components/NavTabs'
 import { Card, CardHeader, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
@@ -19,12 +19,14 @@ export function Home({
   needsRestart?: boolean
 }): React.JSX.Element {
   const [recent, setRecent] = useState<HistoryEntry[]>([])
+  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null)
 
   useEffect(() => {
     function refresh(): void {
       window.scribeBridge.listHistory().then((entries) => setRecent(entries.slice(0, 3)))
     }
     refresh()
+    void window.scribeBridge.getAuthStatus().then(setAuthStatus)
     const offResult = window.scribeBridge.onPipelineResult(refresh)
     const offError = window.scribeBridge.onPipelineError(refresh)
     return () => {
@@ -33,7 +35,7 @@ export function Home({
     }
   }, [])
 
-  const streamingOk = config.streaming.enabled && !!config.streaming.dashscopeApiKey
+  const streamingOk = config.streaming.enabled && authStatus?.loggedIn === true
   const batchKey =
     config.transcriptionProvider === 'siliconflow' ? config.siliconflow.apiKey : config.groq.apiKey
   const batchOk = !!batchKey

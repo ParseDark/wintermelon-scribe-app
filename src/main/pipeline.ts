@@ -76,7 +76,7 @@ export function beginRecording(): void {
   // SiliconFlow…）：那是实现细节，用户在设置页面对的也是同一套模式名，暴露厂商
   // 只会让人对不上号。
   if (streaming && !isStreamingConfigured()) {
-    emitError('transcribing', '快速模式 API Key 未设置，请在设置里填写')
+    emitError('transcribing', '快速模式需要登录账号，请在设置里登录')
     return
   }
   if (!streaming && !isTranscriptionConfigured()) {

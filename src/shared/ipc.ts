@@ -23,6 +23,11 @@ export const IpcChannel = {
   HotkeyPause: 'hotkey:pause',
   HotkeyResume: 'hotkey:resume',
   PasteText: 'paste:text',
+  AuthStatus: 'auth:status',
+  AuthSignIn: 'auth:sign-in',
+  AuthSignUp: 'auth:sign-up',
+  AuthSignOut: 'auth:sign-out',
+  AuthQuota: 'auth:quota',
 } as const
 
 export const DEFAULT_LLM_PROMPT =
@@ -33,6 +38,23 @@ export type PipelineStage = 'recording' | 'transcribing' | 'llm-processing' | 'p
 export type TranscriptionProviderLabel = 'paraformer' | 'siliconflow' | 'groq'
 
 export type StreamingProvider = 'paraformer'
+
+export interface AuthStatus {
+  loggedIn: boolean
+  email?: string
+  userId?: string
+}
+
+export type AuthResult = { ok: true; status: AuthStatus } | { ok: false; message: string }
+
+export interface QuotaInfo {
+  totalSeconds: number
+  usedSeconds: number
+  availableSeconds: number | null
+  resetAt: string
+  maxConcurrency: number
+  maxSessionSeconds: number
+}
 
 export interface PipelineStatusPayload {
   stage: PipelineStage
@@ -86,10 +108,11 @@ export interface AppConfig {
   siliconflow: { apiUrl: string; apiKey: string; model: string }
   groq: { apiUrl: string; apiKey: string; model: string }
   audio: { sampleRate: number }
+  // 语音转录服务（鉴权 + 计费 + 流式 ASR 网关）。快速模式走这里的网关。
+  service: { apiUrl: string; gatewayUrl: string; authOrigin: string }
   streaming: {
     enabled: boolean
     provider: StreamingProvider
-    dashscopeApiKey: string
     paraformerModel: string
     languageHints: string[]
     semanticPunctuation: boolean
