@@ -10,6 +10,7 @@ import type {
   AuthStatus,
   AuthResult,
   EmailCodeResult,
+  ActivateResult,
   QuotaInfo,
 } from '../../shared/ipc'
 
@@ -39,6 +40,7 @@ interface ScribeBridge {
   getQuota: () => Promise<QuotaInfo | null>
   requestEmailCode: (email: string) => Promise<EmailCodeResult>
   verifyEmailCode: (email: string, code: string) => Promise<AuthResult>
+  activateCode: (code: string) => Promise<ActivateResult>
 }
 
 declare global {

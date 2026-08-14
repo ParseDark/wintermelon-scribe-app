@@ -13,6 +13,7 @@ import {
   type AuthStatus,
   type AuthResult,
   type EmailCodeResult,
+  type ActivateResult,
   type QuotaInfo,
 } from '../shared/ipc'
 
@@ -61,6 +62,8 @@ const scribeBridge = {
     ipcRenderer.invoke(IpcChannel.AuthRequestEmailCode, email),
   verifyEmailCode: (email: string, code: string): Promise<AuthResult> =>
     ipcRenderer.invoke(IpcChannel.AuthVerifyEmailCode, email, code),
+  activateCode: (code: string): Promise<ActivateResult> =>
+    ipcRenderer.invoke(IpcChannel.AuthActivateCode, code),
 }
 
 if (process.contextIsolated) {

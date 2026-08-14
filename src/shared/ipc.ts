@@ -30,6 +30,7 @@ export const IpcChannel = {
   AuthQuota: 'auth:quota',
   AuthRequestEmailCode: 'auth:request-email-code',
   AuthVerifyEmailCode: 'auth:verify-email-code',
+  AuthActivateCode: 'auth:activate-code',
 } as const
 
 export const DEFAULT_LLM_PROMPT =
@@ -52,6 +53,9 @@ export interface AuthStatus {
 export type AuthResult = { ok: true; status: AuthStatus } | { ok: false; message: string }
 
 export type EmailCodeResult = { ok: true } | { ok: false; message: string }
+
+/** 激活码兑换结果：成功时带回最新额度 */
+export type ActivateResult = { ok: true; quota: QuotaInfo } | { ok: false; message: string }
 
 export interface QuotaInfo {
   totalSeconds: number

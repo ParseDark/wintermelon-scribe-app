@@ -21,6 +21,7 @@ import {
 import { listLlmModels } from './llm'
 import { pasteToCursor } from './paste'
 import {
+  activateCode,
   getAuthStatus,
   getQuota,
   requestEmailCode,
@@ -124,6 +125,7 @@ ipcMain.handle(IpcChannel.AuthRequestEmailCode, (_event, email: string) => reque
 ipcMain.handle(IpcChannel.AuthVerifyEmailCode, (_event, email: string, code: string) =>
   verifyEmailCode(email, code),
 )
+ipcMain.handle(IpcChannel.AuthActivateCode, (_event, code: string) => activateCode(code))
 
 app.whenReady().then(() => {
   // 必须在 registerGlobalHotkey() 之前采样：uIOhook.start() 之后再读就分不清

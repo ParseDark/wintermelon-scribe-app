@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from './config'
-import type { AuthResult, AuthStatus, EmailCodeResult, QuotaInfo } from '../shared/ipc'
+import type { ActivateResult, AuthResult, AuthStatus, EmailCodeResult, QuotaInfo } from '../shared/ipc'
 
 /**
  * 语音转录服务的账号态。
@@ -74,14 +74,15 @@ export function isLoggedIn(): boolean {
 /** 把 Better Auth 返回的错误归类成一句能直接给用户看的话 */
 function friendlyAuthError(status: number, body: string): string {
   try {
-    const parsed = JSON.parse(body) as { message?: string; code?: string }
-    if (parsed.message) {
+    const parsed = JSON.parse(body) as { message?: string; code?: string; error?: string }
+    const msg = parsed.message ?? parsed.error
+    if (msg) {
       const known: Record<string, string> = {
         'OTP expired': '验证码已过期，请重新获取',
         'Invalid OTP': '验证码错误',
         'Too many attempts': '错误次数过多，请重新获取验证码',
       }
-      return known[parsed.message] ?? parsed.message
+      return known[msg] ?? msg
     }
   } catch {
     /* ignore */
@@ -238,5 +239,26 @@ export async function getQuota(): Promise<QuotaInfo | null> {
     return (await res.json()) as QuotaInfo
   } catch {
     return null
+  }
+}
+
+/** 兑换激活码（闲鱼购买的套餐卡密），成功后带回最新额度 */
+export async function activateCode(code: string): Promise<ActivateResult> {
+  const s = loadStored()
+  if (!s) return { ok: false, message: '尚未登录，请先登录账号' }
+  try {
+    const res = await fetch(`${config.service.apiUrl}/v1/me/activate`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${s.sessionToken}`,
+      },
+      body: JSON.stringify({ code }),
+    })
+    if (!res.ok) throw new Error(friendlyAuthError(res.status, await res.text()))
+    const quota = (await res.json()) as QuotaInfo
+    return { ok: true, quota }
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : String(error) }
   }
 }

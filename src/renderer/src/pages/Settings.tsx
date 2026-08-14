@@ -48,6 +48,10 @@ export function Settings({
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState<string | null>(null)
   const [authLoading, setAuthLoading] = useState(false)
+  // 激活码兑换
+  const [activateInput, setActivateInput] = useState('')
+  const [activating, setActivating] = useState(false)
+  const [activateMsg, setActivateMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   // 卸载时不清理挂起的保存计时器：切换 tab 只是换一个 view，Settings 组件会
   // 卸载，但用户仍然期待刚才的修改被保存下来，所以让计时器继续跑到完成。
@@ -151,6 +155,22 @@ export function Settings({
     if (status.loggedIn) void window.scribeBridge.getQuota().then(setQuota)
   }
 
+  async function handleActivate(): Promise<void> {
+    const raw = activateInput.trim()
+    if (!raw || activating) return
+    setActivating(true)
+    setActivateMsg(null)
+    const result = await window.scribeBridge.activateCode(raw)
+    setActivating(false)
+    if (result.ok) {
+      setQuota(result.quota)
+      setActivateInput('')
+      setActivateMsg({ ok: true, text: '激活成功，额度已更新' })
+    } else {
+      setActivateMsg({ ok: false, text: result.message })
+    }
+  }
+
   const streaming = config.streaming
   const mode: TranscriptionMode = streaming.enabled ? 'fast' : 'standard'
   const isSiliconflow = config.transcriptionProvider === 'siliconflow'
@@ -245,6 +265,31 @@ export function Settings({
                         </span>
                       </div>
                     )}
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex gap-2">
+                        <Input
+                          value={activateInput}
+                          onChange={(e) => setActivateInput(e.target.value)}
+                          placeholder="激活码（XXXX-XXXX-XXXX-XXXX）"
+                          spellCheck={false}
+                          autoComplete="off"
+                        />
+                        <Button
+                          className="shrink-0"
+                          disabled={activating || !activateInput.trim()}
+                          onClick={handleActivate}
+                        >
+                          {activating ? '兑换中...' : '兑换'}
+                        </Button>
+                      </div>
+                      {activateMsg && (
+                        <span
+                          className={`text-[11px] ${activateMsg.ok ? 'text-success' : 'text-destructive'}`}
+                        >
+                          {activateMsg.text}
+                        </span>
+                      )}
+                    </div>
                   </>
                 ) : (
                   <>
