@@ -5,6 +5,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { SecretInput } from '../components/ui/secret-input'
+import { EmailVerifyPanel } from '../components/EmailVerifyPanel'
 import { FastMark } from '../components/FastMark'
 import logoUrl from '../assets/logo-home.png'
 
@@ -44,6 +45,8 @@ export function Onboarding({
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loggedInEmail, setLoggedInEmail] = useState<string | null>(null)
+  // 注册成功但邮箱未验证：展示验证码面板（此时已经登录，只是补验证）
+  const [verifyPending, setVerifyPending] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
   const [authLoading, setAuthLoading] = useState(false)
   const [permissions, setPermissions] = useState<PermissionsStatus | null>(null)
@@ -75,8 +78,14 @@ export function Onboarding({
         ? await window.scribeBridge.signIn(email.trim(), password)
         : await window.scribeBridge.signUp(email.trim(), password)
     setAuthLoading(false)
-    if (result.ok) setLoggedInEmail(result.status.email ?? email.trim())
-    else setAuthError(result.message)
+    if (result.ok) {
+      const signedInEmail = result.status.email ?? email.trim()
+      setLoggedInEmail(signedInEmail)
+      // 注册即发验证码（服务端 sendVerificationOnSignUp）；老用户登录时不强制补验
+      setVerifyPending(mode === 'signUp' && result.status.emailVerified !== true)
+    } else {
+      setAuthError(result.message)
+    }
   }
 
   async function handleFinish(): Promise<void> {
@@ -225,7 +234,13 @@ export function Onboarding({
               登录后即可使用快速识别。没有账号也可以先跳过，稍后在设置里注册，或把转录模式切到「普通」。
             </CardDescription>
 
-            {loggedInEmail ? (
+            {verifyPending ? (
+              <EmailVerifyPanel
+                email={email.trim()}
+                onVerified={() => setVerifyPending(false)}
+                onSkip={() => setVerifyPending(false)}
+              />
+            ) : loggedInEmail ? (
               <div className="flex w-full max-w-[380px] items-center justify-center gap-1 text-[13px] font-semibold text-success">
                 ✓ 已登录 {loggedInEmail}
               </div>

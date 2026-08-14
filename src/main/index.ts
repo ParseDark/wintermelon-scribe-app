@@ -20,7 +20,15 @@ import {
 } from './permissions'
 import { listLlmModels } from './llm'
 import { pasteToCursor } from './paste'
-import { getAuthStatus, getQuota, signIn, signOut, signUp } from './auth-service'
+import {
+  getAuthStatus,
+  getQuota,
+  requestEmailCode,
+  signIn,
+  signOut,
+  signUp,
+  verifyEmailCode,
+} from './auth-service'
 import { IpcChannel, type AppConfig, type LlmModelsResult } from '../shared/ipc'
 
 let mainWindow: BrowserWindow | null = null
@@ -112,6 +120,10 @@ ipcMain.handle(IpcChannel.AuthSignIn, (_event, email: string, password: string) 
 ipcMain.handle(IpcChannel.AuthSignUp, (_event, email: string, password: string) => signUp(email, password))
 ipcMain.handle(IpcChannel.AuthSignOut, () => signOut())
 ipcMain.handle(IpcChannel.AuthQuota, () => getQuota())
+ipcMain.handle(IpcChannel.AuthRequestEmailCode, (_event, email: string) => requestEmailCode(email))
+ipcMain.handle(IpcChannel.AuthVerifyEmailCode, (_event, email: string, code: string) =>
+  verifyEmailCode(email, code),
+)
 
 app.whenReady().then(() => {
   // 必须在 registerGlobalHotkey() 之前采样：uIOhook.start() 之后再读就分不清

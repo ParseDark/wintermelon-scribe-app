@@ -12,6 +12,7 @@ import {
   type LlmModelsResult,
   type AuthStatus,
   type AuthResult,
+  type EmailCodeResult,
   type QuotaInfo,
 } from '../shared/ipc'
 
@@ -56,6 +57,10 @@ const scribeBridge = {
     ipcRenderer.invoke(IpcChannel.AuthSignUp, email, password),
   signOut: (): Promise<void> => ipcRenderer.invoke(IpcChannel.AuthSignOut),
   getQuota: (): Promise<QuotaInfo | null> => ipcRenderer.invoke(IpcChannel.AuthQuota),
+  requestEmailCode: (email: string): Promise<EmailCodeResult> =>
+    ipcRenderer.invoke(IpcChannel.AuthRequestEmailCode, email),
+  verifyEmailCode: (email: string, code: string): Promise<AuthResult> =>
+    ipcRenderer.invoke(IpcChannel.AuthVerifyEmailCode, email, code),
 }
 
 if (process.contextIsolated) {

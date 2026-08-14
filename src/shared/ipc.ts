@@ -28,6 +28,8 @@ export const IpcChannel = {
   AuthSignUp: 'auth:sign-up',
   AuthSignOut: 'auth:sign-out',
   AuthQuota: 'auth:quota',
+  AuthRequestEmailCode: 'auth:request-email-code',
+  AuthVerifyEmailCode: 'auth:verify-email-code',
 } as const
 
 export const DEFAULT_LLM_PROMPT =
@@ -43,9 +45,13 @@ export interface AuthStatus {
   loggedIn: boolean
   email?: string
   userId?: string
+  /** 注册即发验证码；未验证前为 false。发码/验码接口只在登录后可用。 */
+  emailVerified?: boolean
 }
 
 export type AuthResult = { ok: true; status: AuthStatus } | { ok: false; message: string }
+
+export type EmailCodeResult = { ok: true } | { ok: false; message: string }
 
 export interface QuotaInfo {
   totalSeconds: number

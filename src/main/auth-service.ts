@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from './config'
-import type { AuthResult, AuthStatus, QuotaInfo } from '../shared/ipc'
+import type { AuthResult, AuthStatus, EmailCodeResult, QuotaInfo } from '../shared/ipc'
 
 /**
  * 语音转录服务的账号态。
@@ -16,6 +16,7 @@ interface StoredAuth {
   sessionToken: string
   email: string
   userId: string
+  emailVerified: boolean
 }
 
 let stored: StoredAuth | null | undefined
@@ -25,16 +26,28 @@ const authFilePath = join(app.getPath('userData'), 'auth.json')
 
 function loadStored(): StoredAuth | null {
   if (stored !== undefined) return stored
+  let loaded: StoredAuth | null = null
   if (existsSync(authFilePath)) {
     try {
-      stored = JSON.parse(readFileSync(authFilePath, 'utf-8')) as StoredAuth
+      const parsed = JSON.parse(readFileSync(authFilePath, 'utf-8')) as Partial<StoredAuth>
+      // 旧版本 auth.json 没有 emailVerified 字段：视为未验证，走重新发码即可补上
+      loaded =
+        typeof parsed.sessionToken === 'string' &&
+        typeof parsed.email === 'string' &&
+        typeof parsed.userId === 'string'
+          ? {
+              sessionToken: parsed.sessionToken,
+              email: parsed.email,
+              userId: parsed.userId,
+              emailVerified: parsed.emailVerified === true,
+            }
+          : null
     } catch {
-      stored = null
+      loaded = null
     }
-  } else {
-    stored = null
   }
-  return stored
+  stored = loaded
+  return loaded
 }
 
 function saveStored(value: StoredAuth | null): void {
@@ -49,7 +62,9 @@ function saveStored(value: StoredAuth | null): void {
 
 export function getAuthStatus(): AuthStatus {
   const s = loadStored()
-  return s ? { loggedIn: true, email: s.email, userId: s.userId } : { loggedIn: false }
+  return s
+    ? { loggedIn: true, email: s.email, userId: s.userId, emailVerified: s.emailVerified }
+    : { loggedIn: false }
 }
 
 export function isLoggedIn(): boolean {
@@ -60,10 +75,18 @@ export function isLoggedIn(): boolean {
 function friendlyAuthError(status: number, body: string): string {
   try {
     const parsed = JSON.parse(body) as { message?: string; code?: string }
-    if (parsed.message) return parsed.message
+    if (parsed.message) {
+      const known: Record<string, string> = {
+        'OTP expired': '验证码已过期，请重新获取',
+        'Invalid OTP': '验证码错误',
+        'Too many attempts': '错误次数过多，请重新获取验证码',
+      }
+      return known[parsed.message] ?? parsed.message
+    }
   } catch {
     /* ignore */
   }
+  if (status === 429) return '操作太频繁，请 60 秒后再试'
   if (status === 401 || status === 403) return '邮箱或密码不正确'
   if (status === 422 || status === 400) return '邮箱或密码格式不正确'
   return `服务返回错误（HTTP ${status}）`
@@ -74,7 +97,7 @@ async function postAuth(
   email: string,
   password: string,
   name?: string,
-): Promise<{ token: string; email: string; userId: string }> {
+): Promise<StoredAuth> {
   const res = await fetch(`${config.service.apiUrl}${path}`, {
     method: 'POST',
     headers: {
@@ -86,17 +109,25 @@ async function postAuth(
     body: JSON.stringify(name !== undefined ? { email, password, name } : { email, password }),
   })
   if (!res.ok) throw new Error(friendlyAuthError(res.status, await res.text()))
-  const data = (await res.json()) as { token?: string; user?: { id?: string; email?: string } }
+  const data = (await res.json()) as {
+    token?: string
+    user?: { id?: string; email?: string; emailVerified?: boolean }
+  }
   if (!data.token || !data.user?.id || !data.user?.email) {
     throw new Error('登录响应缺少必要字段')
   }
-  return { token: data.token, email: data.user.email, userId: data.user.id }
+  return {
+    sessionToken: data.token,
+    email: data.user.email,
+    userId: data.user.id,
+    emailVerified: data.user.emailVerified === true,
+  }
 }
 
 export async function signIn(email: string, password: string): Promise<AuthResult> {
   try {
     const s = await postAuth('/api/auth/sign-in/email', email, password)
-    saveStored({ sessionToken: s.token, email: s.email, userId: s.userId })
+    saveStored(s)
     return { ok: true, status: getAuthStatus() }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : String(error) }
@@ -106,7 +137,53 @@ export async function signIn(email: string, password: string): Promise<AuthResul
 export async function signUp(email: string, password: string): Promise<AuthResult> {
   try {
     const s = await postAuth('/api/auth/sign-up/email', email, password, '冬瓜速记用户')
-    saveStored({ sessionToken: s.token, email: s.email, userId: s.userId })
+    saveStored(s)
+    return { ok: true, status: getAuthStatus() }
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+/** 请求发送邮箱验证码（注册时服务端已自动发过一次，这里用于重发） */
+export async function requestEmailCode(email: string): Promise<EmailCodeResult> {
+  try {
+    const res = await fetch(
+      `${config.service.apiUrl}/api/auth/email-otp/send-verification-otp`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', Origin: config.service.authOrigin },
+        body: JSON.stringify({ email, type: 'email-verification' }),
+      },
+    )
+    if (!res.ok) throw new Error(friendlyAuthError(res.status, await res.text()))
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+/** 提交验证码；成功后服务端返回新会话，本地登录态同步刷新 */
+export async function verifyEmailCode(email: string, code: string): Promise<AuthResult> {
+  try {
+    const res = await fetch(`${config.service.apiUrl}/api/auth/email-otp/verify-email`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', Origin: config.service.authOrigin },
+      body: JSON.stringify({ email, otp: code }),
+    })
+    if (!res.ok) throw new Error(friendlyAuthError(res.status, await res.text()))
+    const data = (await res.json()) as {
+      token?: string
+      user?: { id?: string; email?: string }
+    }
+    if (!data.token || !data.user?.id || !data.user?.email) {
+      throw new Error('验证响应缺少必要字段')
+    }
+    saveStored({
+      sessionToken: data.token,
+      email: data.user.email,
+      userId: data.user.id,
+      emailVerified: true,
+    })
     return { ok: true, status: getAuthStatus() }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : String(error) }

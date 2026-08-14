@@ -9,6 +9,7 @@ import type {
   LlmModelsResult,
   AuthStatus,
   AuthResult,
+  EmailCodeResult,
   QuotaInfo,
 } from '../../shared/ipc'
 
@@ -36,6 +37,8 @@ interface ScribeBridge {
   signUp: (email: string, password: string) => Promise<AuthResult>
   signOut: () => Promise<void>
   getQuota: () => Promise<QuotaInfo | null>
+  requestEmailCode: (email: string) => Promise<EmailCodeResult>
+  verifyEmailCode: (email: string, code: string) => Promise<AuthResult>
 }
 
 declare global {

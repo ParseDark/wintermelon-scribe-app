@@ -3,6 +3,7 @@ import { Check, RefreshCw } from 'lucide-react'
 import { DEFAULT_LLM_PROMPT, type AppConfig, type AuthStatus, type QuotaInfo } from '../../../shared/ipc'
 import { HotkeyRecorder } from '../components/HotkeyRecorder'
 import { QuotaGauge } from '../components/QuotaGauge'
+import { EmailVerifyPanel } from '../components/EmailVerifyPanel'
 import { Button } from '../components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/card'
 import { Field, Row } from '../components/ui/field'
@@ -144,6 +145,12 @@ export function Settings({
     setAuthError(null)
   }
 
+  async function handleEmailVerified(): Promise<void> {
+    const status = await window.scribeBridge.getAuthStatus()
+    setAuthStatus(status)
+    if (status.loggedIn) void window.scribeBridge.getQuota().then(setQuota)
+  }
+
   const streaming = config.streaming
   const mode: TranscriptionMode = streaming.enabled ? 'fast' : 'standard'
   const isSiliconflow = config.transcriptionProvider === 'siliconflow'
@@ -214,6 +221,9 @@ export function Settings({
                         </Button>
                       </div>
                     </Field>
+                    {authStatus.emailVerified !== true && authStatus.email && (
+                      <EmailVerifyPanel email={authStatus.email} onVerified={handleEmailVerified} />
+                    )}
                     {quota !== null && (
                       <div className="flex flex-col gap-1.5">
                         <div className="flex items-center justify-between">
