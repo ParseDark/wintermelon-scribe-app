@@ -4,8 +4,8 @@
 // 用 Node 内置 fetch + crypto 做 AWS SigV4 签名，不依赖任何第三方包。
 //
 // 用法：
-//   node scripts/upload-release-to-r2.mjs
-//   node scripts/upload-release-to-r2.mjs --dir ./release --version 0.2.2
+//   node scripts/upload-release-to-r2.mjs                      # 上传到 releases/latest/（官网固定指向）
+//   node scripts/upload-release-to-r2.mjs --version 0.2.2      # 版本化路径留档
 //
 // 密钥从 .env 读取，不要写进代码或命令行参数：
 //   R2_ACCOUNT_ID=...              Cloudflare 账号 ID
@@ -16,7 +16,6 @@
 import { createHash, createHmac } from 'node:crypto'
 import { readdirSync, statSync } from 'node:fs'
 import { open as openFile } from 'node:fs/promises'
-import { execSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import 'dotenv/config'
@@ -288,10 +287,6 @@ async function main() {
   const args = parseArgs(process.argv.slice(2))
   const releaseDir = path.isAbsolute(args.dir) ? args.dir : path.join(projectRoot, args.dir)
 
-  const version = args.version || JSON.parse(
-    execSync('node -p "JSON.stringify(require(\'./package.json\').version)"', { cwd: projectRoot, encoding: 'utf8' }),
-  )
-
   const accountId = requireEnv('R2_ACCOUNT_ID')
   const accessKeyId = requireEnv('R2_ACCESS_KEY_ID')
   const secretAccessKey = requireEnv('R2_SECRET_ACCESS_KEY')
@@ -321,7 +316,8 @@ async function main() {
     process.exit(1)
   }
 
-  const keyPrefix = `releases/v${version}`
+  // 默认上传到 releases/latest/（官网固定指向），带 --version 时写版本化路径留档
+  const keyPrefix = args.version ? `releases/v${args.version}` : 'releases/latest'
   console.log(`上传 ${assets.length} 个文件到 r2://${bucket}/${keyPrefix}/`)
 
   for (const fileName of assets) {
