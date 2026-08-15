@@ -3,9 +3,7 @@ import type { AppConfig, PermissionsStatus } from '../../../shared/ipc'
 import { Card, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { Input } from '../components/ui/input'
-import { SecretInput } from '../components/ui/secret-input'
-import { EmailVerifyPanel } from '../components/EmailVerifyPanel'
+import { AuthPanel } from '../components/AuthPanel'
 import { FastMark } from '../components/FastMark'
 import logoUrl from '../assets/logo-home.png'
 
@@ -42,13 +40,7 @@ export function Onboarding({
   initialStep?: Step
 }): React.JSX.Element {
   const [step, setStep] = useState<Step>(initialStep)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [loggedInEmail, setLoggedInEmail] = useState<string | null>(null)
-  // 注册成功但邮箱未验证：展示验证码面板（此时已经登录，只是补验证）
-  const [verifyPending, setVerifyPending] = useState(false)
-  const [authError, setAuthError] = useState<string | null>(null)
-  const [authLoading, setAuthLoading] = useState(false)
   const [permissions, setPermissions] = useState<PermissionsStatus | null>(null)
 
   function checkPerms(): void {
@@ -69,24 +61,6 @@ export function Onboarding({
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [step])
-
-  async function handleAuth(mode: 'signIn' | 'signUp'): Promise<void> {
-    setAuthLoading(true)
-    setAuthError(null)
-    const result =
-      mode === 'signIn'
-        ? await window.scribeBridge.signIn(email.trim(), password)
-        : await window.scribeBridge.signUp(email.trim(), password)
-    setAuthLoading(false)
-    if (result.ok) {
-      const signedInEmail = result.status.email ?? email.trim()
-      setLoggedInEmail(signedInEmail)
-      // 注册即发验证码（服务端 sendVerificationOnSignUp）；老用户登录时不强制补验
-      setVerifyPending(mode === 'signUp' && result.status.emailVerified !== true)
-    } else {
-      setAuthError(result.message)
-    }
-  }
 
   async function handleFinish(): Promise<void> {
     const saved = await window.scribeBridge.setConfig({
@@ -234,52 +208,15 @@ export function Onboarding({
               登录后即可使用快速识别。没有账号也可以先跳过，稍后在设置里注册，或把转录模式切到「普通」。
             </CardDescription>
 
-            {verifyPending ? (
-              <EmailVerifyPanel
-                email={email.trim()}
-                onVerified={() => setVerifyPending(false)}
-                onSkip={() => setVerifyPending(false)}
-              />
-            ) : loggedInEmail ? (
+            {loggedInEmail ? (
               <div className="flex w-full max-w-[380px] items-center justify-center gap-1 text-[13px] font-semibold text-success">
                 ✓ 已登录 {loggedInEmail}
               </div>
             ) : (
-              <>
-                <div className="flex w-full max-w-[380px] flex-col gap-2 text-left">
-                  <Input
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="邮箱"
-                    spellCheck={false}
-                    autoComplete="off"
-                  />
-                  <SecretInput
-                    value={password}
-                    placeholder="密码"
-                    invalid={Boolean(authError)}
-                    onValueChange={setPassword}
-                  />
-                  {authError && <div className="text-[11px] text-destructive">{authError}</div>}
-                </div>
-                <div className="flex w-full max-w-[380px] gap-2">
-                  <Button
-                    className="flex-1"
-                    disabled={authLoading || !email.trim() || !password}
-                    onClick={() => handleAuth('signIn')}
-                  >
-                    {authLoading ? '请稍候...' : '登录'}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="flex-1"
-                    disabled={authLoading || !email.trim() || !password}
-                    onClick={() => handleAuth('signUp')}
-                  >
-                    注册新账号
-                  </Button>
-                </div>
-              </>
+              <AuthPanel
+                onSignedIn={(account) => setLoggedInEmail(account)}
+                onSkip={() => setStep(4)}
+              />
             )}
 
             <div className="flex w-full max-w-[380px] gap-2">
@@ -290,13 +227,6 @@ export function Onboarding({
                 下一步
               </Button>
             </div>
-            <Button
-              variant="link"
-              className="text-muted-foreground"
-              onClick={() => setStep(4)}
-            >
-              暂时跳过，稍后在设置中配置
-            </Button>
           </Card>
         </>
       )}

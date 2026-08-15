@@ -5,6 +5,7 @@ import { HotkeyRecorder } from '../components/HotkeyRecorder'
 import { QuotaGauge } from '../components/QuotaGauge'
 import { EmailVerifyPanel } from '../components/EmailVerifyPanel'
 import { ActivationCelebration } from '../components/ActivationCelebration'
+import { AuthPanel } from '../components/AuthPanel'
 import { Button } from '../components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/card'
 import { Field, Row } from '../components/ui/field'
@@ -45,10 +46,6 @@ export function Settings({
   const [modelsError, setModelsError] = useState<string | null>(null)
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null)
   const [quota, setQuota] = useState<QuotaInfo | null>(null)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [authError, setAuthError] = useState<string | null>(null)
-  const [authLoading, setAuthLoading] = useState(false)
   // 激活码兑换
   const [activateInput, setActivateInput] = useState('')
   const [activating, setActivating] = useState(false)
@@ -125,31 +122,17 @@ export function Settings({
     }
   }, [refreshQuota])
 
-  async function handleAuth(mode: 'signIn' | 'signUp'): Promise<void> {
-    setAuthLoading(true)
-    setAuthError(null)
-    const result =
-      mode === 'signIn'
-        ? await window.scribeBridge.signIn(email.trim(), password)
-        : await window.scribeBridge.signUp(email.trim(), password)
-    setAuthLoading(false)
-    if (result.ok) {
-      setAuthStatus(result.status)
-      setEmail('')
-      setPassword('')
-      void window.scribeBridge.getQuota().then(setQuota)
-    } else {
-      setAuthError(result.message)
-    }
+  /** AuthPanel 登录/注册完成（含邮箱验证）后：同步登录态与额度 */
+  async function handleSignedIn(): Promise<void> {
+    const status = await window.scribeBridge.getAuthStatus()
+    setAuthStatus(status)
+    if (status.loggedIn) void window.scribeBridge.getQuota().then(setQuota)
   }
 
   async function handleSignOut(): Promise<void> {
     await window.scribeBridge.signOut()
     setAuthStatus({ loggedIn: false })
     setQuota(null)
-    setEmail('')
-    setPassword('')
-    setAuthError(null)
   }
 
   async function handleEmailVerified(): Promise<void> {
@@ -296,42 +279,7 @@ export function Settings({
                     </div>
                   </>
                 ) : (
-                  <>
-                    <Field label="邮箱" hint="登录或注册语音转录服务账号">
-                      <Input
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@example.com"
-                        spellCheck={false}
-                        autoComplete="off"
-                      />
-                    </Field>
-                    <Field label="密码" error={authError ?? undefined}>
-                      <SecretInput
-                        value={password}
-                        placeholder="••••••••"
-                        invalid={Boolean(authError)}
-                        onValueChange={setPassword}
-                      />
-                    </Field>
-                    <div className="flex gap-2">
-                      <Button
-                        className="flex-1"
-                        disabled={authLoading || !email.trim() || !password}
-                        onClick={() => handleAuth('signIn')}
-                      >
-                        {authLoading ? '请稍候...' : '登录'}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="flex-1"
-                        disabled={authLoading || !email.trim() || !password}
-                        onClick={() => handleAuth('signUp')}
-                      >
-                        注册新账号
-                      </Button>
-                    </div>
-                  </>
+                  <AuthPanel onSignedIn={handleSignedIn} />
                 )}
               </CardContent>
             )}
