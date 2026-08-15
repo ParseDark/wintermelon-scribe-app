@@ -4,6 +4,7 @@ import { DEFAULT_LLM_PROMPT, type AppConfig, type AuthStatus, type QuotaInfo } f
 import { HotkeyRecorder } from '../components/HotkeyRecorder'
 import { QuotaGauge } from '../components/QuotaGauge'
 import { EmailVerifyPanel } from '../components/EmailVerifyPanel'
+import { ActivationCelebration } from '../components/ActivationCelebration'
 import { Button } from '../components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/card'
 import { Field, Row } from '../components/ui/field'
@@ -52,6 +53,8 @@ export function Settings({
   const [activateInput, setActivateInput] = useState('')
   const [activating, setActivating] = useState(false)
   const [activateMsg, setActivateMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  // 兑换成功的撒花页
+  const [celebration, setCelebration] = useState<QuotaInfo | null>(null)
 
   // 卸载时不清理挂起的保存计时器：切换 tab 只是换一个 view，Settings 组件会
   // 卸载，但用户仍然期待刚才的修改被保存下来，所以让计时器继续跑到完成。
@@ -166,6 +169,7 @@ export function Settings({
       setQuota(result.quota)
       setActivateInput('')
       setActivateMsg({ ok: true, text: '激活成功，额度已更新' })
+      setCelebration(result.quota)
     } else {
       setActivateMsg({ ok: false, text: result.message })
     }
@@ -498,6 +502,10 @@ export function Settings({
             </p>
           </CardContent>
         </Card>
+      )}
+
+      {celebration && (
+        <ActivationCelebration quota={celebration} onClose={() => setCelebration(null)} />
       )}
     </div>
   )
