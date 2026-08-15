@@ -173,14 +173,24 @@ export async function verifyEmailCode(email: string, code: string): Promise<Auth
     })
     if (!res.ok) throw new Error(friendlyAuthError(res.status, await res.text()))
     const data = (await res.json()) as {
-      token?: string
+      status?: boolean
+      token?: string | null
       user?: { id?: string; email?: string }
     }
-    if (!data.token || !data.user?.id || !data.user?.email) {
+    if (!data.user?.id || !data.user?.email) {
       throw new Error('验证响应缺少必要字段')
     }
+    // token 可能为 null（服务端未开启 autoSignInAfterVerification 时）：
+    // 注册/登录时已有会话，沿用旧会话、只把 emailVerified 置真即可。
+    const existing = loadStored()
+    const sessionToken = data.token || existing?.sessionToken
+    if (!sessionToken) throw new Error('验证成功但缺少会话，请重新登录')
+    if (data.token && existing && existing.userId !== data.user.id) {
+      // 理论不会发生（面板只验证当前账号），防御一下：换会话不覆盖他人状态
+      throw new Error('验证账号与当前登录账号不一致')
+    }
     saveStored({
-      sessionToken: data.token,
+      sessionToken,
       email: data.user.email,
       userId: data.user.id,
       emailVerified: true,
