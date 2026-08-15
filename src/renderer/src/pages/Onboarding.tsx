@@ -213,10 +213,12 @@ export function Onboarding({
                 ✓ 已登录 {loggedInEmail}
               </div>
             ) : (
-              <AuthPanel
-                onSignedIn={(account) => setLoggedInEmail(account)}
-                onSkip={() => setStep(4)}
-              />
+              <div className="w-full max-w-[380px]">
+                <AuthPanel
+                  onSignedIn={(account) => setLoggedInEmail(account)}
+                  onSkip={() => setStep(4)}
+                />
+              </div>
             )}
 
             <div className="flex w-full max-w-[380px] gap-2">

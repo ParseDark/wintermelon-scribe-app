@@ -76,7 +76,7 @@ export function AuthPanel({
 
   if (signedInEmail) {
     return (
-      <div className="flex w-full max-w-[380px] items-center justify-center gap-1 text-[13px] font-semibold text-success">
+      <div className="flex w-full items-center justify-center gap-1 text-[13px] font-semibold text-success">
         ✓ 已登录 {signedInEmail}
       </div>
     )
@@ -97,7 +97,7 @@ export function AuthPanel({
   }
 
   return (
-    <div className="flex w-full max-w-[380px] flex-col gap-2 text-left">
+    <div className="flex w-full flex-col gap-2 text-left">
       <Segmented<AuthMode>
         value={mode}
         onChange={switchMode}
