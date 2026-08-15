@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import type { AppConfig, AuthStatus, HistoryEntry } from '../../../shared/ipc'
+import { useCallback, useEffect, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import type { AppConfig, AuthStatus, HistoryEntry, QuotaInfo } from '../../../shared/ipc'
 import type { View } from '../components/NavTabs'
 import { Card, CardHeader, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
@@ -7,6 +8,7 @@ import { Button } from '../components/ui/button'
 import { Separator } from '../components/ui/separator'
 import { TranscriptRow } from '../components/TranscriptRow'
 import { FastMark } from '../components/FastMark'
+import { QuotaGauge } from '../components/QuotaGauge'
 
 export function Home({
   config,
@@ -20,6 +22,11 @@ export function Home({
 }): React.JSX.Element {
   const [recent, setRecent] = useState<HistoryEntry[]>([])
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null)
+  const [quota, setQuota] = useState<QuotaInfo | null>(null)
+
+  const refreshQuota = useCallback((): void => {
+    void window.scribeBridge.getQuota().then(setQuota)
+  }, [])
 
   useEffect(() => {
     function refresh(): void {
@@ -27,13 +34,21 @@ export function Home({
     }
     refresh()
     void window.scribeBridge.getAuthStatus().then(setAuthStatus)
-    const offResult = window.scribeBridge.onPipelineResult(refresh)
-    const offError = window.scribeBridge.onPipelineError(refresh)
+    refreshQuota()
+    // 转录结束额度才变化：订阅 pipeline 事件，结束后同时刷新记录与额度
+    const offResult = window.scribeBridge.onPipelineResult(() => {
+      refresh()
+      refreshQuota()
+    })
+    const offError = window.scribeBridge.onPipelineError(() => {
+      refresh()
+      refreshQuota()
+    })
     return () => {
       offResult()
       offError()
     }
-  }, [])
+  }, [refreshQuota])
 
   const streamingOk = config.streaming.enabled && authStatus?.loggedIn === true
   const batchKey =
@@ -113,6 +128,48 @@ export function Home({
             </span>
           </div>
         </div>
+      </Card>
+
+      {/* 账号与额度 */}
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle className="text-[14px]">
+              {authStatus?.loggedIn ? '账号与额度' : '登录账号'}
+            </CardTitle>
+            <CardDescription>
+              {authStatus?.loggedIn
+                ? '额度与订阅周期实时同步，转录结束后自动刷新'
+                : '登录后可使用快速模式，并在这里查看剩余额度'}
+            </CardDescription>
+          </div>
+          {authStatus?.loggedIn ? (
+            <div className="flex items-center gap-2">
+              <Badge variant="secondary" className="px-2.5 py-1 font-normal">
+                {authStatus.email}
+              </Badge>
+              <Button variant="outline" size="icon" onClick={refreshQuota} title="刷新额度">
+                <RefreshCw className="size-3.5" />
+              </Button>
+            </div>
+          ) : (
+            <Button size="sm" onClick={() => onNavigate('settings')}>
+              去登录
+            </Button>
+          )}
+        </CardHeader>
+        {authStatus?.loggedIn && (
+          <>
+            <Separator />
+            <div className="px-7 py-5">
+              {quota ? (
+                <QuotaGauge quota={quota} />
+              ) : (
+                <div className="text-[12px] text-muted-foreground">额度加载中...</div>
+              )}
+            </div>
+          </>
+        )}
       </Card>
 
       {/* 最近转写 */}
