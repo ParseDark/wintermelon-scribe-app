@@ -29,6 +29,7 @@ interface ScribeBridge {
   requestAccessibilityAccess: () => Promise<PermissionsStatus>
   requestMicrophoneAccess: () => Promise<PermissionsStatus>
   relaunchApp: () => Promise<void>
+  getAppVersion: () => Promise<string>
   listLlmModels: (apiBase: string, apiKey: string) => Promise<LlmModelsResult>
   pauseHotkey: () => Promise<void>
   resumeHotkey: () => Promise<void>

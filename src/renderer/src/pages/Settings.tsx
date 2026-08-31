@@ -52,6 +52,11 @@ export function Settings({
   const [activateMsg, setActivateMsg] = useState<{ ok: boolean; text: string } | null>(null)
   // 兑换成功的撒花页
   const [celebration, setCelebration] = useState<QuotaInfo | null>(null)
+  const [appVersion, setAppVersion] = useState<string | null>(null)
+
+  useEffect(() => {
+    void window.scribeBridge.getAppVersion().then(setAppVersion)
+  }, [])
 
   // 卸载时不清理挂起的保存计时器：切换 tab 只是换一个 view，Settings 组件会
   // 卸载，但用户仍然期待刚才的修改被保存下来，所以让计时器继续跑到完成。
@@ -445,6 +450,9 @@ export function Settings({
         <Card>
           <CardContent className="flex flex-col gap-1 py-5">
             <div className="text-[14px] font-semibold">冬瓜速记</div>
+            <div className="text-[12px] text-muted-foreground">
+              版本 {appVersion === null ? '加载中...' : appVersion}
+            </div>
             <p className="text-[11.5px] text-muted-foreground">
               识别与粘贴均在本地完成，转写内容不会上传到除所选 API 提供商之外的任何服务器。
             </p>

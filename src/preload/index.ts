@@ -46,6 +46,7 @@ const scribeBridge = {
   requestMicrophoneAccess: (): Promise<PermissionsStatus> =>
     ipcRenderer.invoke(IpcChannel.PermissionsRequestMicrophone),
   relaunchApp: (): Promise<void> => ipcRenderer.invoke(IpcChannel.AppRelaunch),
+  getAppVersion: (): Promise<string> => ipcRenderer.invoke(IpcChannel.AppVersion),
   listLlmModels: (apiBase: string, apiKey: string): Promise<LlmModelsResult> =>
     ipcRenderer.invoke(IpcChannel.LlmListModels, apiBase, apiKey),
   pauseHotkey: (): Promise<void> => ipcRenderer.invoke(IpcChannel.HotkeyPause),

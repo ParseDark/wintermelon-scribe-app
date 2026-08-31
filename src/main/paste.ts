@@ -1,4 +1,4 @@
-import { clipboard } from 'electron'
+import { clipboard, systemPreferences } from 'electron'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
@@ -52,7 +52,15 @@ async function runPasteScript(): Promise<PasteOutcome> {
 }
 
 export async function pasteToCursor(text: string): Promise<boolean> {
+  // 无论是否还有辅助功能权限，先保住结果，让用户可以手动粘贴。
   clipboard.writeText(text)
+
+  // 权限可能在转录或润色期间被撤销。不要再启动 System Events；除了必然失败，
+  // 在 macOS 正在重建 TCC 授权状态时继续注入键盘事件还可能加重输入系统阻塞。
+  if (process.platform === 'darwin' && !systemPreferences.isTrustedAccessibilityClient(false)) {
+    console.error('[paste] 辅助功能权限已撤销，已降级为仅写入剪贴板')
+    return false
+  }
 
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
     if (!verifyClipboard(text)) {

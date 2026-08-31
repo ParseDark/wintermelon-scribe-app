@@ -33,6 +33,7 @@ const modifiersDown = new Set<HotkeyModifier>()
 let mainKeyDown = false
 let hotkeyActive = false
 let paused = false
+let registered = false
 
 function clearKeyState(): void {
   modifiersDown.clear()
@@ -62,6 +63,10 @@ function isHotkeySatisfied(): boolean {
 }
 
 export function registerGlobalHotkey(): void {
+  // uIOhook 的原生实现不支持安全地重复 start。权限变化和应用退出可能从不同路径
+  // 触发清理，因此这里和 unregister 都必须是幂等的。
+  if (registered) return
+
   uIOhook.on('keydown', (event) => {
     if (paused) return
 
@@ -109,10 +114,19 @@ export function registerGlobalHotkey(): void {
   })
 
   uIOhook.start()
+  registered = true
 }
 
 export function unregisterGlobalHotkey(): void {
-  uIOhook.stop()
+  if (registered) {
+    // 先标记为未注册，避免 stop 期间的重入再次操作同一个原生 event tap。
+    registered = false
+    uIOhook.stop()
+  }
   clearKeyState()
   hotkeyActive = false
+}
+
+export function isGlobalHotkeyRegistered(): boolean {
+  return registered
 }
