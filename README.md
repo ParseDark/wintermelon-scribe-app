@@ -66,11 +66,14 @@ pnpm run build
 # 打包 macOS 应用（dmg + zip，支持 arm64 / x64）
 pnpm run build:mac
 
-# 上传 dmg 安装包到 Cloudflare R2（需先在 .env 配置 R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET）
+# 上传 dmg 安装包到 Cloudflare R2 的 releases/latest/（需先在 .env 配置 R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_BUCKET）
 pnpm run release:upload
+
+# 如需同时保留版本化文件：
+pnpm run release:upload -- --version 0.2.4
 ```
 
-构建产物输出到 `release/` 目录。
+构建产物输出到 `release/` 目录；默认上传的安装包会覆盖 Cloudflare R2 中的 `releases/latest/`。
 
 ---
 
@@ -90,10 +93,13 @@ GROQ_MODEL=whisper-large-v3-turbo
 
 AUDIO_SAMPLE_RATE=16000
 
-# 快速模式（默认开启。开启但未填 DASHSCOPE_API_KEY 时会直接提示未配置，
-# 不会自动改用普通模式——想用普通模式请把 STREAMING_ENABLED 设为 false）
+# 内置语音服务（打包应用默认使用以下地址；本地开发可覆盖）
+TRANSCRIPTION_SERVICE_API_URL=http://127.0.0.1:4000
+TRANSCRIPTION_SERVICE_GATEWAY_URL=ws://127.0.0.1:8080/v1/asr
+TRANSCRIPTION_SERVICE_AUTH_ORIGIN=http://localhost:4000
+
+# 快速模式（默认开启）
 STREAMING_ENABLED=true
-DASHSCOPE_API_KEY=your-dashscope-api-key-here
 
 # AI 润色（默认接入 DeepSeek，可替换为任意 OpenAI 协议兼容服务）
 LLM_ENABLED=true
@@ -108,6 +114,19 @@ LLM_MAX_TOKENS=1000
 NOTIFICATION_ENABLED=true
 NOTIFICATION_SOUND_ENABLED=true
 ```
+
+### 内置语音服务 endpoint
+
+打包后的应用默认连接以下服务，无需在客户端手动填写：
+
+| 用途 | Endpoint |
+| --- | --- |
+| 账号鉴权、额度 | `http://lingsbot.online:4001` |
+| 流式语音识别 WebSocket | `ws://lingsbot.online:8083/v1/asr` |
+
+> WebSocket 地址必须使用 `ws://`（加密连接则使用 `wss://`），不能直接使用 `http://`。
+
+本地开发时可在 `.env` 中覆盖 `TRANSCRIPTION_SERVICE_API_URL`、`TRANSCRIPTION_SERVICE_GATEWAY_URL` 和 `TRANSCRIPTION_SERVICE_AUTH_ORIGIN`。
 
 ### API 服务获取
 
