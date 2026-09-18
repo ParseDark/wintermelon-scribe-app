@@ -121,8 +121,8 @@ NOTIFICATION_SOUND_ENABLED=true
 
 | 用途 | Endpoint |
 | --- | --- |
-| 账号鉴权、额度 | `http://lingsbot.online:4000` |
-| 流式语音识别 WebSocket | `ws://lingsbot.online:8083/v1/asr` |
+| 账号鉴权、额度 | `https://api.lingsbot.online` |
+| 流式语音识别 WebSocket | `ws://110.42.231.21:8083/v1/asr` |
 
 > WebSocket 地址必须使用 `ws://`（加密连接则使用 `wss://`），不能直接使用 `http://`。
 

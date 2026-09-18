@@ -37,13 +37,13 @@ function defaultsFromEnv(): AppConfig {
     },
     service: {
       // 线上部署地址（打包产物不带 .env，这些就是默认值）。
-      // api 使用 lingsbot.online:4000；网关音频流使用 lingsbot.online:8083。
+      // api 使用正式 HTTPS 域名；网关音频流直连服务器 IP。
       // authOrigin 是 Better Auth CSRF 校验用的 Origin，必须与服务端 AUTH_BASE_URL 一致。
       // 本地开发在仓库 .env 里覆盖成 127.0.0.1 即可（注意 localhost 会解析到 IPv6 上的其它进程）。
-      apiUrl: process.env.TRANSCRIPTION_SERVICE_API_URL || 'http://lingsbot.online:4000',
+      apiUrl: process.env.TRANSCRIPTION_SERVICE_API_URL || 'https://api.lingsbot.online',
       gatewayUrl:
-        process.env.TRANSCRIPTION_SERVICE_GATEWAY_URL || 'ws://lingsbot.online:8083/v1/asr',
-      authOrigin: process.env.TRANSCRIPTION_SERVICE_AUTH_ORIGIN || 'http://lingsbot.online:4000'
+        process.env.TRANSCRIPTION_SERVICE_GATEWAY_URL || 'ws://110.42.231.21:8083/v1/asr',
+      authOrigin: process.env.TRANSCRIPTION_SERVICE_AUTH_ORIGIN || 'https://api.lingsbot.online'
     },
     streaming: {
       enabled: bool(process.env.STREAMING_ENABLED, true),
