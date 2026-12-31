@@ -59,11 +59,15 @@ function Shell(): React.JSX.Element {
     <div className="mx-auto flex h-full max-w-[720px] flex-col">
       {/* logo 放大到 48px 后自带的留白已经够撑起头部高度，竖向 padding 相应收窄，
           避免头部变高——那和"面板整体更矮"的目标相反。 */}
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background/85 px-6 py-2 backdrop-blur-xl">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background/70 px-6 py-2.5 backdrop-blur-xl">
         <div className="flex items-center gap-2.5">
-          {/* 透明底的方形头像，本身接近正圆，不需要再套底盘或圆角裁切 */}
-          <img src={logoUrl} alt="" className="size-11 shrink-0 object-contain" />
-          <div className="text-[14px] font-semibold tracking-tight">冬瓜速记</div>
+          <img src={logoUrl} alt="" className="size-10 shrink-0 object-contain drop-shadow-sm" />
+          <div className="flex items-center gap-2">
+            <div className="text-[14.5px] font-semibold tracking-tight">冬瓜速记</div>
+            <span className="rounded-full border border-border bg-accent/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-accent-foreground">
+              LOCAL
+            </span>
+          </div>
         </div>
         <NavTabs value={view} onChange={setView} />
       </header>

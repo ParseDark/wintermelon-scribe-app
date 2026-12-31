@@ -111,7 +111,8 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
         text: headPreview(payload.finalText),
         instant: sawStreamingRef.current,
       })
-      scheduleHide(1800)
+      // 已经有流式预览时用户已经所见即所得，结果态短促闪一下绿勾即可收起。
+      scheduleHide(sawStreamingRef.current ? 450 : 1400)
     })
 
     source.onPipelineError((payload: PipelineErrorPayload) => {

@@ -335,7 +335,8 @@ impl PipelineController {
                 },
                 &final_text,
             );
-            schedule_hide_caption(app.clone(), 1800, session_id, Arc::clone(&pipeline));
+            // 流式预览下用户已实时看到结果，完成后 550ms 迅速收起浮窗（比前端 450ms 略晚一点避免闪烁）。
+            schedule_hide_caption(app.clone(), 550, session_id, Arc::clone(&pipeline));
             eprintln!(
                 "[pipeline] done total={:.0}ms infer={:.0}ms audio={:.0}ms paste={paste_success}",
                 started.elapsed().as_secs_f64() * 1000.0,

@@ -1,21 +1,37 @@
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { ArrowRight, Cpu, Mic, RefreshCw, Sparkles, Zap } from 'lucide-react'
+import { formatHotkey } from '../../../shared/hotkey'
 import type { AppConfig, HistoryEntry, TinyAsrStatus } from '../../../shared/ipc'
 import type { View } from '../components/NavTabs'
 import { Card, CardHeader, CardTitle, CardDescription } from '../components/ui/card'
-import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Separator } from '../components/ui/separator'
 import { TranscriptRow } from '../components/TranscriptRow'
 
-function statusText(status: TinyAsrStatus | null): { label: string; dotClass: string } {
+function statusMeta(status: TinyAsrStatus | null): {
+  label: string
+  dotClass: string
+  pillClass: string
+} {
   if (!status || status.state === 'starting') {
-    return { label: '启动中', dotClass: 'bg-warning' }
+    return {
+      label: '引擎启动中',
+      dotClass: 'bg-warning',
+      pillClass: 'border-warning/30 bg-warning/10 text-warning',
+    }
   }
   if (status.state === 'ready') {
-    return { label: '已就绪', dotClass: 'bg-success' }
+    return {
+      label: '离线就绪',
+      dotClass: 'bg-success',
+      pillClass: 'border-success/25 bg-success/10 text-success',
+    }
   }
-  return { label: '启动失败', dotClass: 'bg-destructive' }
+  return {
+    label: '启动异常',
+    dotClass: 'bg-destructive',
+    pillClass: 'border-destructive/25 bg-destructive/10 text-destructive',
+  }
 }
 
 export function Home({
@@ -63,21 +79,22 @@ export function Home({
     }
   }, [refreshAsrStatus])
 
-  const asr = statusText(asrStatus)
+  const asr = statusMeta(asrStatus)
+  const hotkeyLabel = formatHotkey(config.hotkey)
 
   async function handleCopy(text: string): Promise<void> {
     await navigator.clipboard.writeText(text)
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-6">
+    <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
       {needsRestart && (
-        <Card className="border-primary/35 bg-primary/10">
+        <Card className="border-primary/30 bg-primary/10">
           <CardHeader>
             <div>
               <CardTitle className="text-[14px]">需要重启后热键才生效</CardTitle>
               <CardDescription>
-                辅助功能权限是本次运行期间才授予的，键盘监听需要重启应用才能接管。
+                辅助功能权限是本次运行期间才授予的，重启应用后键盘监听才会接管。
               </CardDescription>
             </div>
             <Button size="sm" onClick={() => window.scribeBridge.relaunchApp()}>
@@ -87,105 +104,154 @@ export function Home({
         </Card>
       )}
 
-      {/* 状态卡片 */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <span className="relative flex size-3 shrink-0">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50" />
-              <span className="relative inline-flex size-3 rounded-full bg-success" />
-            </span>
+      {/* Hero 状态卡片 */}
+      <Card className="relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/45 to-transparent"
+        />
+        <div className="flex items-center justify-between gap-4 px-6 py-5">
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+              <Mic className="size-5" />
+              <span className="absolute -right-0.5 -bottom-0.5 flex size-3">
+                <span
+                  className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-55 ${asr.dotClass}`}
+                />
+                <span
+                  className={`relative inline-flex size-3 rounded-full ring-2 ring-card ${asr.dotClass}`}
+                />
+              </span>
+            </div>
             <div>
-              <CardTitle className="text-[16px]">正在监听热键</CardTitle>
-              <CardDescription>按住即可开始录音，松开自动本地识别并粘贴</CardDescription>
+              <div className="flex items-center gap-2">
+                <span className="text-[16px] font-semibold tracking-tight">随时开始听写</span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${asr.pillClass}`}
+                >
+                  {asr.label}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">
+                按住热键说话，边说边出字，松开自动粘贴到光标处
+              </p>
             </div>
           </div>
-          <Badge variant="secondary" className="px-3 py-1.5 font-mono text-[12px]">
-            ⌃ + /
-          </Badge>
-        </CardHeader>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            className="flex shrink-0 items-center gap-1.5 rounded-xl border border-border bg-muted/60 px-2.5 py-2 transition-colors hover:bg-accent/70"
+            title="修改触发热键"
+          >
+            <span className="kbd-cap">{hotkeyLabel}</span>
+          </button>
+        </div>
+
         <Separator />
-        <div className="grid grid-cols-3 gap-6 px-7 py-5">
-          <div className="flex flex-col gap-1">
-            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-              语音识别
-            </span>
-            <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-              <span className={`size-1.5 rounded-full ${asr.dotClass}`} />
-              {asr.label}
-              {asrStatus?.state === 'error' && (
-                <button
-                  type="button"
-                  onClick={refreshAsrStatus}
-                  title="刷新状态"
-                  className="ml-1 text-muted-foreground hover:text-foreground"
-                >
-                  <RefreshCw size={12} />
-                </button>
-              )}
-            </span>
+
+        <div className="grid grid-cols-3 divide-x divide-border">
+          <div className="flex items-center gap-3 px-5 py-3.5">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <Cpu className="size-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10.5px] font-medium text-muted-foreground">识别引擎</div>
+              <div className="flex items-center gap-1 truncate text-[12.5px] font-semibold">
+                TinyASR 本地
+                {asrStatus?.state === 'error' && (
+                  <button
+                    type="button"
+                    onClick={refreshAsrStatus}
+                    title="刷新状态"
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    <RefreshCw size={11} />
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-              运行方式
-            </span>
-            <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-              <span className="size-1.5 rounded-full bg-success" />
-              内置 TinyASR
-            </span>
+
+          <div className="flex items-center gap-3 px-5 py-3.5">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <Zap className="size-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10.5px] font-medium text-muted-foreground">实时预览</div>
+              <div className="truncate text-[12.5px] font-semibold">自适应 300ms</div>
+            </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-              AI 润色
-            </span>
-            <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-              <span className={`size-1.5 rounded-full ${config.llm.enabled ? 'bg-success' : 'bg-muted-foreground'}`} />
-              {config.llm.enabled ? '已开启' : '已关闭'}
-            </span>
+
+          <div className="flex items-center gap-3 px-5 py-3.5">
+            <div
+              className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
+                config.llm.enabled ? 'bg-primary/12 text-primary' : 'bg-muted text-muted-foreground'
+              }`}
+            >
+              <Sparkles className="size-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10.5px] font-medium text-muted-foreground">AI 润色</div>
+              <div className="truncate text-[12.5px] font-semibold">
+                {config.llm.enabled ? '已开启' : '已关闭'}
+              </div>
+            </div>
           </div>
         </div>
+
         {asrStatus?.state === 'error' && asrStatus.error && (
           <>
             <Separator />
-            <div className="px-7 py-3 text-[12px] text-destructive">{asrStatus.error}</div>
+            <div className="px-6 py-3 text-[12px] text-destructive">{asrStatus.error}</div>
           </>
         )}
       </Card>
 
       {/* 最近转写 */}
       <section className="flex flex-col gap-2.5">
-        <div className="flex items-baseline justify-between px-0.5">
-          <span className="text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-[11.5px] font-semibold tracking-wide text-muted-foreground">
             最近转写
           </span>
-          <Button variant="link" className="h-auto p-0" onClick={() => onNavigate('history')}>
-            查看全部 →
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-[12px] text-muted-foreground hover:text-foreground"
+            onClick={() => onNavigate('history')}
+          >
+            查看全部
+            <ArrowRight className="size-3.5" />
           </Button>
         </div>
 
         {recent.length === 0 ? (
           <Card>
-            <div className="px-7 py-8 text-center text-[12.5px] text-muted-foreground">
-              还没有转写记录，试试按住 ⌃ + / 说话
+            <div className="flex flex-col items-center gap-2 px-6 py-9 text-center">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <Mic className="size-4.5" />
+              </div>
+              <div className="text-[13px] font-medium text-foreground">还没有转写记录</div>
+              <div className="text-[12px] text-muted-foreground">
+                在任意输入框按住 <span className="kbd-cap mx-0.5 h-5 text-[11px]">{hotkeyLabel}</span>{' '}
+                说一句话试试
+              </div>
             </div>
           </Card>
         ) : (
           <Card className="overflow-hidden">
             {recent.map((entry, index) => (
-              <div key={entry.id}>
+              <div key={entry.id} className="transition-colors hover:bg-muted/45">
                 {index > 0 && <Separator />}
                 <TranscriptRow entry={entry} variant="compact" onCopy={handleCopy} />
               </div>
             ))}
           </Card>
         )}
-        <p className="px-0.5 text-center text-[11px] text-muted-foreground">
-          仅展示本地最近记录，历史页可搜索与导出
-        </p>
       </section>
 
-      <p className="px-0.5 pb-2 text-[11px] leading-relaxed text-muted-foreground">
-        语音识别使用内置 TinyASR 本地离线完成（16 kHz PCM），无需账号、API Key 或联网；仅在开启 AI 润色时才会将文本发送至所配置的模型服务。
+      <p className="px-1 pb-2 text-center text-[11px] leading-relaxed text-muted-foreground">
+        全程本地离线识别（16 kHz PCM），录音不会离开本机；仅在开启 AI 润色时发送文本至所选模型服务。
       </p>
     </div>
   )

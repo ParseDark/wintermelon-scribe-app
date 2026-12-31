@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Accessibility, CheckCircle2, Mic, ShieldCheck } from 'lucide-react'
 import type { AppConfig, PermissionsStatus } from '../../../shared/ipc'
 import { Card, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
@@ -13,7 +14,7 @@ function StepDots({ step }: { step: Step }): React.JSX.Element {
       {([1, 2, 3] as Step[]).map((s) => (
         <span
           key={s}
-          className={`h-1.5 rounded-full ${s === step ? 'w-4 bg-primary' : 'w-1.5 bg-border'}`}
+          className={`h-1.5 rounded-full transition-all ${s === step ? 'w-5 bg-primary' : 'w-1.5 bg-border'}`}
         />
       ))}
     </div>
@@ -22,7 +23,7 @@ function StepDots({ step }: { step: Step }): React.JSX.Element {
 
 function StepLabel({ step, title }: { step: Step; title: string }): React.JSX.Element {
   return (
-    <div className="text-center text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+    <div className="text-center text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">
       步骤 {step} / 3 · {title}
     </div>
   )
@@ -63,26 +64,28 @@ export function Onboarding({
   }
 
   return (
-    <div className="mx-auto flex max-w-[640px] flex-col gap-8 px-5 py-10">
+    <div className="mx-auto flex max-w-[580px] flex-col gap-6 px-5 py-10">
       {step === 1 && (
         <>
           <StepLabel step={1} title="欢迎" />
-          <Card className="flex flex-col items-center gap-4 px-7 py-8 text-center">
+          <Card className="flex flex-col items-center gap-5 px-8 py-9 text-center">
             <StepDots step={1} />
-            <img src={logoUrl} alt="" className="size-16 shrink-0" />
-            <CardTitle className="text-[19px] font-bold text-balance">冬瓜速记</CardTitle>
-            <CardDescription className="max-w-[380px] text-[13px] leading-relaxed">
-              按住快捷键说话，内置 TinyASR 离线识别并自动粘贴到光标处。无需登录，无需 API Key。
-            </CardDescription>
-            <div className="flex items-center gap-2 rounded-xl bg-muted px-5 py-3.5 font-mono text-[15px] font-semibold">
+            <img src={logoUrl} alt="" className="size-16 shrink-0 drop-shadow-md" />
+            <div>
+              <CardTitle className="text-[21px] font-bold tracking-tight">冬瓜速记</CardTitle>
+              <CardDescription className="mt-1.5 max-w-[380px] text-[13px] leading-relaxed">
+                按住快捷键说话，内置 TinyASR 本地离线识别并自动粘贴到光标处。无需登录，无需 API Key。
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/60 px-5 py-3 text-[13px] font-medium">
               <span>按住</span>
-              <span className="rounded-md bg-card px-2 py-0.5 shadow-xs">⌃ + /</span>
-              <span className="font-sans text-[12px] font-normal text-muted-foreground">→</span>
+              <span className="kbd-cap">⌃ /</span>
+              <span className="text-muted-foreground">→</span>
               <span>说话</span>
-              <span className="font-sans text-[12px] font-normal text-muted-foreground">→</span>
+              <span className="text-muted-foreground">→</span>
               <span>松开自动粘贴</span>
             </div>
-            <Button className="mt-1 w-full max-w-[380px]" size="lg" onClick={() => setStep(2)}>
+            <Button className="w-full max-w-[340px]" size="lg" onClick={() => setStep(2)}>
               开始设置
             </Button>
           </Card>
@@ -92,21 +95,28 @@ export function Onboarding({
       {step === 2 && (
         <>
           <StepLabel step={2} title="系统权限" />
-          <Card className="flex flex-col items-center gap-4 px-7 py-8 text-center">
+          <Card className="flex flex-col items-center gap-5 px-8 py-9 text-center">
             <StepDots step={2} />
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-[26px]">
-              🔐
+            <div className="flex size-13 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+              <ShieldCheck className="size-6" />
             </div>
-            <CardTitle className="text-[19px] font-bold">授予两项权限</CardTitle>
-            <CardDescription className="max-w-[380px] text-[13px] leading-relaxed">
-              用于录音和把识别结果粘贴到你正在使用的应用中。
-            </CardDescription>
+            <div>
+              <CardTitle className="text-[19px] font-bold">授予两项权限</CardTitle>
+              <CardDescription className="mt-1 max-w-[380px] text-[13px] leading-relaxed">
+                用于本地录音和把识别结果自动粘贴到你正在使用的应用中。
+              </CardDescription>
+            </div>
 
-            <div className="flex w-full max-w-[380px] flex-col gap-2 text-left">
-              <div className="flex items-center justify-between rounded-lg bg-muted px-3.5 py-2.5">
-                <div>
-                  <div className="text-[12.5px] font-semibold">麦克风</div>
-                  <div className="text-[10.5px] text-muted-foreground">录制你按住热键时说的话</div>
+            <div className="flex w-full max-w-[400px] flex-col gap-2.5 text-left">
+              <div className="flex items-center justify-between rounded-xl border border-border bg-muted/50 px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-card text-muted-foreground shadow-xs">
+                    <Mic className="size-4" />
+                  </div>
+                  <div>
+                    <div className="text-[13px] font-semibold">麦克风</div>
+                    <div className="text-[11px] text-muted-foreground">录制按住热键时说的话</div>
+                  </div>
                 </div>
                 {permissions?.microphone === 'granted' ? (
                   <Badge variant="success">已授权</Badge>
@@ -123,10 +133,16 @@ export function Onboarding({
                   <Badge variant="outline">检测中...</Badge>
                 )}
               </div>
-              <div className="flex items-center justify-between rounded-lg bg-muted px-3.5 py-2.5">
-                <div>
-                  <div className="text-[12.5px] font-semibold">辅助功能</div>
-                  <div className="text-[10.5px] text-muted-foreground">用于把文字自动粘贴到光标处</div>
+
+              <div className="flex items-center justify-between rounded-xl border border-border bg-muted/50 px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-card text-muted-foreground shadow-xs">
+                    <Accessibility className="size-4" />
+                  </div>
+                  <div>
+                    <div className="text-[13px] font-semibold">辅助功能</div>
+                    <div className="text-[11px] text-muted-foreground">把文字自动粘贴到光标处</div>
+                  </div>
                 </div>
                 {permissions?.accessibility ? (
                   <Badge variant="success">已授权</Badge>
@@ -143,19 +159,19 @@ export function Onboarding({
                 )}
               </div>
             </div>
+
             {!permissions?.accessibility && (
-              <p className="max-w-[380px] text-[10.5px] text-muted-foreground">
+              <p className="max-w-[380px] text-[11px] text-muted-foreground">
                 如未看到系统弹窗，请前往系统设置 → 隐私与安全性 → 辅助功能，手动开启本应用。
               </p>
             )}
 
             {permissions?.needsRestart && (
-              <div className="flex w-full max-w-[380px] flex-col gap-2.5 rounded-lg border border-primary/35 bg-primary/10 px-3.5 py-3 text-left">
+              <div className="flex w-full max-w-[400px] items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-left">
                 <div>
                   <div className="text-[12.5px] font-semibold">需要重启应用</div>
-                  <div className="mt-0.5 text-[10.5px] leading-relaxed text-muted-foreground">
-                    辅助功能权限是刚刚授予的，键盘监听在启动时已经以无权限状态运行，
-                    重启后热键才会生效。
+                  <div className="mt-0.5 text-[11px] text-muted-foreground">
+                    辅助功能权限已授予，重启后热键生效。
                   </div>
                 </div>
                 <Button size="sm" onClick={() => window.scribeBridge.relaunchApp()}>
@@ -164,15 +180,11 @@ export function Onboarding({
               </div>
             )}
 
-            <div className="mt-1 flex w-full max-w-[380px] gap-2">
+            <div className="mt-1 flex w-full max-w-[400px] gap-2.5">
               <Button variant="secondary" className="flex-1" onClick={() => setStep(1)}>
                 上一步
               </Button>
-              <Button
-                className="flex-1"
-                disabled={!permissionsReady}
-                onClick={() => setStep(3)}
-              >
+              <Button className="flex-1" disabled={!permissionsReady} onClick={() => setStep(3)}>
                 下一步
               </Button>
             </div>
@@ -183,14 +195,19 @@ export function Onboarding({
       {step === 3 && (
         <>
           <StepLabel step={3} title="完成" />
-          <Card className="flex flex-col items-center gap-4 px-7 py-8 text-center">
+          <Card className="flex flex-col items-center gap-5 px-8 py-9 text-center">
             <StepDots step={3} />
-            <div className="text-[34px]">✅</div>
-            <CardTitle className="text-[19px] font-bold">设置完成，试试看</CardTitle>
-            <CardDescription className="max-w-[380px] text-[13px] leading-relaxed">
-              在任意输入框中按住 ⌃ + /，说一句话，松开即可看到本地识别并粘贴的结果。
-            </CardDescription>
-            <Button className="w-full max-w-[380px]" size="lg" onClick={handleFinish}>
+            <div className="flex size-14 items-center justify-center rounded-2xl border border-success/25 bg-success/12 text-success">
+              <CheckCircle2 className="size-7" />
+            </div>
+            <div>
+              <CardTitle className="text-[19px] font-bold">设置完成，试试看</CardTitle>
+              <CardDescription className="mt-1.5 max-w-[360px] text-[13px] leading-relaxed">
+                在任意输入框按住 <span className="kbd-cap mx-0.5 h-5 text-[11px]">⌃ /</span>{' '}
+                说一句话，松开即可看到本地识别并粘贴的结果。
+              </CardDescription>
+            </div>
+            <Button className="w-full max-w-[340px]" size="lg" onClick={handleFinish}>
               进入冬瓜速记
             </Button>
           </Card>
