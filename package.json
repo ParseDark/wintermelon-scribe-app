@@ -4,67 +4,16 @@
   "private": true,
   "version": "0.2.4",
   "type": "module",
-  "main": "./out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "tsc -b && electron-vite build",
+    "dev": "vite --config vite.tauri.config.ts",
+    "build": "tsc -b && vite build --config vite.tauri.config.ts",
     "lint": "oxlint",
-    "preview": "electron-vite preview",
-    "build:mac": "npm run build && electron-builder --mac",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "release:upload": "node scripts/upload-release-to-r2.mjs"
   },
-  "build": {
-    "appId": "com.parsedark.wintermelon-scribe",
-    "productName": "冬瓜速记",
-    "icon": "build/icon.icns",
-    "files": [
-      "out/**/*",
-      "node_modules/**/*"
-    ],
-    "extraResources": [
-      {
-        "from": "vendor/tinyasr",
-        "to": "tinyasr"
-      }
-    ],
-    "compression": "maximum",
-    "mac": {
-      "category": "public.app-category.productivity",
-      "icon": "build/icon.icns",
-      "identity": "-",
-      "hardenedRuntime": false,
-      "entitlements": "build/entitlements.mac.plist",
-      "entitlementsInherit": "build/entitlements.mac.plist",
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        }
-      ]
-    },
-    "directories": {
-      "output": "release"
-    }
-  },
   "dependencies": {
-    "@electron-toolkit/preload": "3.0.1",
-    "@electron-toolkit/utils": "3.0.0",
-    "@tauri-apps/api": "^2.13.0",
-    "dotenv": "^17.4.2",
-    "openai": "^7.3.0",
-    "uiohook-napi": "^1.5.5"
+    "@tauri-apps/api": "^2.13.0"
   },
   "devDependencies": {
     "@radix-ui/react-label": "^2.1.15",
@@ -81,9 +30,6 @@
     "@vitejs/plugin-react": "^4.7.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "electron": "^43.2.0",
-    "electron-builder": "^26.15.3",
-    "electron-vite": "^5.0.0",
     "lucide-react": "^1.27.0",
     "oxlint": "^1.71.0",
     "react": "^19.2.7",
