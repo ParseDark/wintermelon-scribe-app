@@ -3,16 +3,14 @@ import type { AppConfig, PermissionsStatus } from '../../../shared/ipc'
 import { Card, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { AuthPanel } from '../components/AuthPanel'
-import { FastMark } from '../components/FastMark'
 import logoUrl from '../assets/logo-home.png'
 
-type Step = 1 | 2 | 3 | 4
+type Step = 1 | 2 | 3
 
 function StepDots({ step }: { step: Step }): React.JSX.Element {
   return (
     <div className="flex gap-1.5">
-      {([1, 2, 3, 4] as Step[]).map((s) => (
+      {([1, 2, 3] as Step[]).map((s) => (
         <span
           key={s}
           className={`h-1.5 rounded-full ${s === step ? 'w-4 bg-primary' : 'w-1.5 bg-border'}`}
@@ -25,13 +23,12 @@ function StepDots({ step }: { step: Step }): React.JSX.Element {
 function StepLabel({ step, title }: { step: Step; title: string }): React.JSX.Element {
   return (
     <div className="text-center text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-      步骤 {step} / 4 · {title}
+      步骤 {step} / 3 · {title}
     </div>
   )
 }
 
 export function Onboarding({
-  config,
   onComplete,
   initialStep = 1,
 }: {
@@ -40,14 +37,12 @@ export function Onboarding({
   initialStep?: Step
 }): React.JSX.Element {
   const [step, setStep] = useState<Step>(initialStep)
-  const [loggedInEmail, setLoggedInEmail] = useState<string | null>(null)
   const [permissions, setPermissions] = useState<PermissionsStatus | null>(null)
 
   function checkPerms(): void {
     window.scribeBridge.checkPermissions().then(setPermissions)
   }
 
-  // 两项权限齐全、且不需要重启，才算真正可用。
   const permissionsReady =
     permissions !== null &&
     permissions.microphone === 'granted' &&
@@ -63,11 +58,7 @@ export function Onboarding({
   }, [step])
 
   async function handleFinish(): Promise<void> {
-    const saved = await window.scribeBridge.setConfig({
-      // 登录了就用快速模式；跳过则保持现状，之后在设置里切换。
-      streaming: loggedInEmail ? { ...config.streaming, enabled: true } : config.streaming,
-      onboarded: true,
-    })
+    const saved = await window.scribeBridge.setConfig({ onboarded: true })
     onComplete(saved)
   }
 
@@ -81,7 +72,7 @@ export function Onboarding({
             <img src={logoUrl} alt="" className="size-16 shrink-0" />
             <CardTitle className="text-[19px] font-bold text-balance">冬瓜速记</CardTitle>
             <CardDescription className="max-w-[380px] text-[13px] leading-relaxed">
-              按住快捷键说话，松开后自动识别并粘贴到光标处。全程本地触发，无需切换窗口。
+              按住快捷键说话，内置 TinyASR 离线识别并自动粘贴到光标处。无需登录，无需 API Key。
             </CardDescription>
             <div className="flex items-center gap-2 rounded-xl bg-muted px-5 py-3.5 font-mono text-[15px] font-semibold">
               <span>按住</span>
@@ -92,7 +83,7 @@ export function Onboarding({
               <span>松开自动粘贴</span>
             </div>
             <Button className="mt-1 w-full max-w-[380px]" size="lg" onClick={() => setStep(2)}>
-              开始设置（1 分钟）
+              开始设置
             </Button>
           </Card>
         </>
@@ -179,8 +170,6 @@ export function Onboarding({
               </Button>
               <Button
                 className="flex-1"
-                // 权限没给齐就放行，用户会在第 4 步"试试看"时发现热键没反应却不知
-                // 道原因；needsRestart 同理，必须先重启。
                 disabled={!permissionsReady}
                 onClick={() => setStep(3)}
               >
@@ -193,55 +182,13 @@ export function Onboarding({
 
       {step === 3 && (
         <>
-          <StepLabel step={3} title="登录账号" />
+          <StepLabel step={3} title="完成" />
           <Card className="flex flex-col items-center gap-4 px-7 py-8 text-center">
             <StepDots step={3} />
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-[26px]">
-              👤
-            </div>
-            <CardTitle className="relative inline-block text-[19px] font-bold">
-              登录账号
-              {/* 标题 19px，角标跟着放大一档才压得住。 */}
-              <FastMark className="-top-1 -right-5 text-[17px]" />
-            </CardTitle>
-            <CardDescription className="max-w-[380px] text-[13px] leading-relaxed">
-              登录后即可使用快速识别。没有账号也可以先跳过，稍后在设置里注册，或把转录模式切到「普通」。
-            </CardDescription>
-
-            {loggedInEmail ? (
-              <div className="flex w-full max-w-[380px] items-center justify-center gap-1 text-[13px] font-semibold text-success">
-                ✓ 已登录 {loggedInEmail}
-              </div>
-            ) : (
-              <div className="w-full max-w-[380px]">
-                <AuthPanel
-                  onSignedIn={(account) => setLoggedInEmail(account)}
-                  onSkip={() => setStep(4)}
-                />
-              </div>
-            )}
-
-            <div className="flex w-full max-w-[380px] gap-2">
-              <Button variant="secondary" className="flex-1" onClick={() => setStep(2)}>
-                上一步
-              </Button>
-              <Button className="flex-1" onClick={() => setStep(4)}>
-                下一步
-              </Button>
-            </div>
-          </Card>
-        </>
-      )}
-
-      {step === 4 && (
-        <>
-          <StepLabel step={4} title="完成" />
-          <Card className="flex flex-col items-center gap-4 px-7 py-8 text-center">
-            <StepDots step={4} />
             <div className="text-[34px]">✅</div>
             <CardTitle className="text-[19px] font-bold">设置完成，试试看</CardTitle>
             <CardDescription className="max-w-[380px] text-[13px] leading-relaxed">
-              在任意输入框中按住 ⌃ + /，说一句话，松开即可看到粘贴结果。
+              在任意输入框中按住 ⌃ + /，说一句话，松开即可看到本地识别并粘贴的结果。
             </CardDescription>
             <Button className="w-full max-w-[380px]" size="lg" onClick={handleFinish}>
               进入冬瓜速记

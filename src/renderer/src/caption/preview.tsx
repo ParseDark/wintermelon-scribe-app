@@ -81,13 +81,13 @@ function App(): React.JSX.Element {
     <>
       <Cell
         tag="录音中 / listening"
-        drive={(b) => b.emitStatus({ stage: 'recording', provider: 'paraformer' })}
+        drive={(b) => b.emitStatus({ stage: 'recording', provider: 'tinyasr' })}
       />
       <Cell
         tag="流式打字机 / streaming"
         drive={(b) => {
-          b.emitStatus({ stage: 'recording', provider: 'paraformer' })
-          // 模拟 Paraformer 送"累积全文"
+          b.emitStatus({ stage: 'recording', provider: 'tinyasr' })
+          // 模拟流式文本
           let i = 6
           const id = setInterval(() => {
             i += 3
@@ -98,7 +98,7 @@ function App(): React.JSX.Element {
       />
       <Cell
         tag="润色中 / spinner"
-        drive={(b) => b.emitStatus({ stage: 'llm-processing', provider: 'paraformer' })}
+        drive={(b) => b.emitStatus({ stage: 'llm-processing', provider: 'tinyasr' })}
       />
       {/* result/error 在真实流程里 1.8s / 2s 后自动隐藏；预览页周期性重发，好让它们一直可见 */}
       <Cell

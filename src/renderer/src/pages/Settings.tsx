@@ -1,27 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, RefreshCw } from 'lucide-react'
-import { DEFAULT_LLM_PROMPT, type AppConfig, type AuthStatus, type QuotaInfo } from '../../../shared/ipc'
+import { DEFAULT_LLM_PROMPT, type AppConfig, type TinyAsrStatus } from '../../../shared/ipc'
 import { HotkeyRecorder } from '../components/HotkeyRecorder'
-import { QuotaGauge } from '../components/QuotaGauge'
-import { EmailVerifyPanel } from '../components/EmailVerifyPanel'
-import { ActivationCelebration } from '../components/ActivationCelebration'
-import { AuthPanel } from '../components/AuthPanel'
+import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/card'
 import { Field, Row } from '../components/ui/field'
 import { Input, Textarea } from '../components/ui/input'
 import { SecretInput } from '../components/ui/secret-input'
-import { Segmented } from '../components/ui/segmented'
 import { Select } from '../components/ui/select'
 import { Switch } from '../components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs'
 
-type BatchProvider = AppConfig['transcriptionProvider']
 type Category = 'transcription' | 'llm' | 'hotkey' | 'notification' | 'about'
-
-// 快速 = 流式（边说边出字），普通 = 整段上传后一次性转写。
-// 对应 config.streaming.enabled，只是不再把「实时/备用」这套内部概念暴露给用户。
-type TranscriptionMode = 'fast' | 'standard'
 
 const CATEGORIES: { value: Category; label: string; icon: string }[] = [
   { value: 'transcription', label: '转录', icon: '🎙️' },
@@ -44,22 +35,14 @@ export function Settings({
   const [models, setModels] = useState<string[]>([])
   const [modelsLoading, setModelsLoading] = useState(false)
   const [modelsError, setModelsError] = useState<string | null>(null)
-  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null)
-  const [quota, setQuota] = useState<QuotaInfo | null>(null)
-  // 激活码兑换
-  const [activateInput, setActivateInput] = useState('')
-  const [activating, setActivating] = useState(false)
-  const [activateMsg, setActivateMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  // 兑换成功的撒花页
-  const [celebration, setCelebration] = useState<QuotaInfo | null>(null)
+  const [asrStatus, setAsrStatus] = useState<TinyAsrStatus | null>(null)
   const [appVersion, setAppVersion] = useState<string | null>(null)
 
   useEffect(() => {
     void window.scribeBridge.getAppVersion().then(setAppVersion)
+    void window.scribeBridge.getTinyAsrStatus().then(setAsrStatus)
   }, [])
 
-  // 卸载时不清理挂起的保存计时器：切换 tab 只是换一个 view，Settings 组件会
-  // 卸载，但用户仍然期待刚才的修改被保存下来，所以让计时器继续跑到完成。
   useEffect(() => {
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current)
@@ -78,14 +61,11 @@ export function Settings({
     setModelsLoading(false)
   }, [config.llm.apiBase, config.llm.apiKey])
 
-  // 打开「AI 润色」页时自动拉一次；key/base 是用户边打字边改的，不能每次变更都
-  // 请求，所以之后只由刷新按钮触发。
   const llmReady = Boolean(config.llm.apiKey && config.llm.apiBase)
   useEffect(() => {
     if (category !== 'llm' || !llmReady) return
     if (models.length > 0 || modelsLoading) return
     void loadModels()
-    // loadModels 依赖 key/base，放进依赖会让用户每敲一个字符就重新请求一次。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, llmReady])
 
@@ -93,7 +73,6 @@ export function Settings({
     const next = { ...config, ...partial }
     onConfigChange(next)
 
-    // 防抖：文本框每敲一个字符都会触发 patch，没必要每次都整份写盘。
     if (saveTimer.current) clearTimeout(saveTimer.current)
     setSaveState('saving')
     saveTimer.current = setTimeout(async () => {
@@ -103,71 +82,6 @@ export function Settings({
       setTimeout(() => setSaveState('idle'), 1200)
     }, 500)
   }
-
-  // 账号状态只挂载时拉一次；登录/退出后本地 state 直接更新。
-  useEffect(() => {
-    void window.scribeBridge.getAuthStatus().then((status) => {
-      setAuthStatus(status)
-      if (status.loggedIn) void window.scribeBridge.getQuota().then(setQuota)
-    })
-  }, [])
-
-  const refreshQuota = useCallback(() => {
-    void window.scribeBridge.getQuota().then(setQuota)
-  }, [])
-
-  // 额度只在转录结束时才变化：订阅 pipeline 事件，转录一结束就刷新，
-  // 否则停留在挂载/登录时拉到的旧值（会看到"消耗为 0"）。
-  useEffect(() => {
-    const offResult = window.scribeBridge.onPipelineResult(refreshQuota)
-    const offError = window.scribeBridge.onPipelineError(refreshQuota)
-    return () => {
-      offResult()
-      offError()
-    }
-  }, [refreshQuota])
-
-  /** AuthPanel 登录/注册完成（含邮箱验证）后：同步登录态与额度 */
-  async function handleSignedIn(): Promise<void> {
-    const status = await window.scribeBridge.getAuthStatus()
-    setAuthStatus(status)
-    if (status.loggedIn) void window.scribeBridge.getQuota().then(setQuota)
-  }
-
-  async function handleSignOut(): Promise<void> {
-    await window.scribeBridge.signOut()
-    setAuthStatus({ loggedIn: false })
-    setQuota(null)
-  }
-
-  async function handleEmailVerified(): Promise<void> {
-    const status = await window.scribeBridge.getAuthStatus()
-    setAuthStatus(status)
-    if (status.loggedIn) void window.scribeBridge.getQuota().then(setQuota)
-  }
-
-  async function handleActivate(): Promise<void> {
-    const raw = activateInput.trim()
-    if (!raw || activating) return
-    setActivating(true)
-    setActivateMsg(null)
-    const result = await window.scribeBridge.activateCode(raw)
-    setActivating(false)
-    if (result.ok) {
-      setQuota(result.quota)
-      setActivateInput('')
-      setActivateMsg({ ok: true, text: '激活成功，额度已更新' })
-      setCelebration(result.quota)
-    } else {
-      setActivateMsg({ ok: false, text: result.message })
-    }
-  }
-
-  const streaming = config.streaming
-  const mode: TranscriptionMode = streaming.enabled ? 'fast' : 'standard'
-  const isSiliconflow = config.transcriptionProvider === 'siliconflow'
-  const batchKey = isSiliconflow ? config.siliconflow.apiKey : config.groq.apiKey
-  const batchKeyMissing = !batchKey
 
   return (
     <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
@@ -197,137 +111,42 @@ export function Settings({
       </div>
 
       {category === 'transcription' && (
-        <>
-          <Card>
-            <CardHeader>
-              <div>
-                <CardTitle>转录模式</CardTitle>
-                <CardDescription>
-                  {mode === 'fast'
-                    ? '快速：边说边出字，松开热键立即粘贴，延迟最低。'
-                    : '普通：录完整段后一次性转写，速度稍慢但对长句更稳。'}
-                </CardDescription>
-              </div>
-              <Segmented<TranscriptionMode>
-                value={mode}
-                onChange={(next) =>
-                  patch({ streaming: { ...streaming, enabled: next === 'fast' } })
-                }
-                options={[
-                  { value: 'fast', label: '快速', mark: true },
-                  { value: 'standard', label: '普通' },
-                ]}
-              />
-            </CardHeader>
-            {mode === 'fast' && (
-              <CardContent className="flex flex-col gap-4 pt-0">
-                {authStatus === null ? (
-                  <div className="text-[12px] text-muted-foreground">加载账号状态...</div>
-                ) : authStatus.loggedIn ? (
-                  <>
-                    <Field label="已登录账号">
-                      <div className="flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-2">
-                        <span className="truncate text-[13px] font-medium">{authStatus.email}</span>
-                        <Button variant="outline" size="sm" onClick={handleSignOut}>
-                          退出登录
-                        </Button>
-                      </div>
-                    </Field>
-                    {authStatus.emailVerified !== true && authStatus.email && (
-                      <EmailVerifyPanel email={authStatus.email} onVerified={handleEmailVerified} />
-                    )}
-                    {quota !== null && (
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11.5px] font-medium text-muted-foreground">
-                            剩余额度
-                          </span>
-                          <button
-                            type="button"
-                            onClick={refreshQuota}
-                            title="刷新额度"
-                            className="flex size-5 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground"
-                          >
-                            <RefreshCw size={12} />
-                          </button>
-                        </div>
-                        <QuotaGauge quota={quota} />
-                        <span className="text-[11px] text-muted-foreground">
-                          用完会在服务端周期重置或充值
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex gap-2">
-                        <Input
-                          value={activateInput}
-                          onChange={(e) => setActivateInput(e.target.value)}
-                          placeholder="激活码（XXXX-XXXX-XXXX-XXXX）"
-                          spellCheck={false}
-                          autoComplete="off"
-                        />
-                        <Button
-                          className="shrink-0"
-                          disabled={activating || !activateInput.trim()}
-                          onClick={handleActivate}
-                        >
-                          {activating ? '兑换中...' : '兑换'}
-                        </Button>
-                      </div>
-                      {activateMsg && (
-                        <span
-                          className={`text-[11px] ${activateMsg.ok ? 'text-success' : 'text-destructive'}`}
-                        >
-                          {activateMsg.text}
-                        </span>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <AuthPanel onSignedIn={handleSignedIn} />
-                )}
-              </CardContent>
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>内置本地语音识别（TinyASR）</CardTitle>
+              <CardDescription>
+                使用内置量化 TinyASR 模型与 Silero VAD 在本地离线完成识别，无需账号或 API Key，也无需上传录音。
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              {asrStatus?.state === 'ready' ? (
+                <Badge variant="success">已就绪</Badge>
+              ) : asrStatus?.state === 'error' ? (
+                <Badge variant="destructive">启动失败</Badge>
+              ) : (
+                <Badge variant="secondary">启动中...</Badge>
+              )}
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-8 shrink-0"
+                title="刷新引擎状态"
+                onClick={() => void window.scribeBridge.getTinyAsrStatus().then(setAsrStatus)}
+              >
+                <RefreshCw size={13} />
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2 pt-0 text-[12px] text-muted-foreground">
+            <div>采样格式：16 kHz / 单声道 / PCM16 LE（零网络上传）</div>
+            <div>语言支持：中文（自动繁转简）</div>
+            {asrStatus?.port && <div>本地回环端口：127.0.0.1:{asrStatus.port}</div>}
+            {asrStatus?.state === 'error' && asrStatus.error && (
+              <div className="text-destructive">{asrStatus.error}</div>
             )}
-          </Card>
-
-          {mode === 'standard' && (
-            <Card>
-              <CardHeader>
-                <div>
-                  <CardTitle>转录引擎</CardTitle>
-                  <CardDescription>当前由它承担全部转录工作。</CardDescription>
-                </div>
-                <Segmented<BatchProvider>
-                  value={config.transcriptionProvider}
-                  onChange={(transcriptionProvider) => patch({ transcriptionProvider })}
-                  options={[
-                    { value: 'siliconflow', label: 'SiliconFlow' },
-                    { value: 'groq', label: 'Groq' },
-                  ]}
-                />
-              </CardHeader>
-              {/* 两个 provider 只差 key 字段和 placeholder，模型固定不可改，
-                  所以合成一份表单，不再按 provider 分支复制整块 JSX。 */}
-              <CardContent className="flex flex-col gap-4 pt-0">
-                <Field
-                  label={isSiliconflow ? 'SiliconFlow API Key' : 'Groq API Key'}
-                  error={batchKeyMissing ? '未配置密钥，当前无法转录' : undefined}
-                >
-                  <SecretInput
-                    value={batchKey}
-                    invalid={batchKeyMissing}
-                    placeholder={isSiliconflow ? 'sk-...' : 'gsk_...'}
-                    onValueChange={(apiKey) =>
-                      isSiliconflow
-                        ? patch({ siliconflow: { ...config.siliconflow, apiKey } })
-                        : patch({ groq: { ...config.groq, apiKey } })
-                    }
-                  />
-                </Field>
-              </CardContent>
-            </Card>
-          )}
-        </>
+          </CardContent>
+        </Card>
       )}
 
       {category === 'llm' && (
@@ -372,8 +191,6 @@ export function Settings({
                     <Select
                       value={config.llm.model}
                       onValueChange={(model) => patch({ llm: { ...config.llm, model } })}
-                      // 还没拉取过时至少把当前已保存的模型列出来，否则下拉框会是空的、
-                      // 显示不出用户正在用的模型。
                       options={models.length > 0 ? models : [config.llm.model].filter(Boolean)}
                       placeholder="请先获取模型列表"
                       disabled={modelsLoading}
@@ -381,7 +198,6 @@ export function Settings({
                     <Button
                       variant="outline"
                       size="icon"
-                      // Select 是 h-9，icon 变体默认 size-8，这里对齐高度免得错位
                       className="size-9 shrink-0"
                       disabled={modelsLoading}
                       onClick={loadModels}
@@ -454,14 +270,10 @@ export function Settings({
               版本 {appVersion === null ? '加载中...' : appVersion}
             </div>
             <p className="text-[11.5px] text-muted-foreground">
-              识别与粘贴均在本地完成，转写内容不会上传到除所选 API 提供商之外的任何服务器。
+              语音识别由内置 TinyASR 引擎在本地离线完成，录音不会离开本机。仅在开启 AI 润色时才会将识别文本发送至你配置的模型服务。
             </p>
           </CardContent>
         </Card>
-      )}
-
-      {celebration && (
-        <ActivationCelebration quota={celebration} onClose={() => setCelebration(null)} />
       )}
     </div>
   )

@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
-import type { AppConfig, AuthStatus, HistoryEntry, QuotaInfo } from '../../../shared/ipc'
+import type { AppConfig, HistoryEntry, TinyAsrStatus } from '../../../shared/ipc'
 import type { View } from '../components/NavTabs'
 import { Card, CardHeader, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Separator } from '../components/ui/separator'
 import { TranscriptRow } from '../components/TranscriptRow'
-import { FastMark } from '../components/FastMark'
-import { QuotaGauge } from '../components/QuotaGauge'
+
+function statusText(status: TinyAsrStatus | null): { label: string; dotClass: string } {
+  if (!status || status.state === 'starting') {
+    return { label: '启动中', dotClass: 'bg-warning' }
+  }
+  if (status.state === 'ready') {
+    return { label: '已就绪', dotClass: 'bg-success' }
+  }
+  return { label: '启动失败', dotClass: 'bg-destructive' }
+}
 
 export function Home({
   config,
@@ -17,15 +25,13 @@ export function Home({
 }: {
   config: AppConfig
   onNavigate: (view: View) => void
-  // 本次运行期间才授予辅助功能权限：热键要等重启才生效，需要就地提示。
   needsRestart?: boolean
 }): React.JSX.Element {
   const [recent, setRecent] = useState<HistoryEntry[]>([])
-  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null)
-  const [quota, setQuota] = useState<QuotaInfo | null>(null)
+  const [asrStatus, setAsrStatus] = useState<TinyAsrStatus | null>(null)
 
-  const refreshQuota = useCallback((): void => {
-    void window.scribeBridge.getQuota().then(setQuota)
+  const refreshAsrStatus = useCallback((): void => {
+    void window.scribeBridge.getTinyAsrStatus().then(setAsrStatus)
   }, [])
 
   useEffect(() => {
@@ -33,27 +39,31 @@ export function Home({
       window.scribeBridge.listHistory().then((entries) => setRecent(entries.slice(0, 3)))
     }
     refresh()
-    void window.scribeBridge.getAuthStatus().then(setAuthStatus)
-    refreshQuota()
-    // 转录结束额度才变化：订阅 pipeline 事件，结束后同时刷新记录与额度
+    refreshAsrStatus()
+
+    const poll = setInterval(() => {
+      void window.scribeBridge.getTinyAsrStatus().then((next) => {
+        setAsrStatus(next)
+        if (next.state !== 'starting') clearInterval(poll)
+      })
+    }, 500)
+
     const offResult = window.scribeBridge.onPipelineResult(() => {
       refresh()
-      refreshQuota()
+      refreshAsrStatus()
     })
     const offError = window.scribeBridge.onPipelineError(() => {
       refresh()
-      refreshQuota()
+      refreshAsrStatus()
     })
     return () => {
+      clearInterval(poll)
       offResult()
       offError()
     }
-  }, [refreshQuota])
+  }, [refreshAsrStatus])
 
-  const streamingOk = config.streaming.enabled && authStatus?.loggedIn === true
-  const batchKey =
-    config.transcriptionProvider === 'siliconflow' ? config.siliconflow.apiKey : config.groq.apiKey
-  const batchOk = !!batchKey
+  const asr = statusText(asrStatus)
 
   async function handleCopy(text: string): Promise<void> {
     await navigator.clipboard.writeText(text)
@@ -61,9 +71,6 @@ export function Home({
 
   return (
     <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-6">
-      {/* 刚授予辅助功能权限时，下面的"正在监听热键"其实是假的——键盘钩子在启动时
-          就以无权限状态跑起来了，必须重启。这里必须显式提示，否则用户只会觉得
-          热键坏了。 */}
       {needsRestart && (
         <Card className="border-primary/35 bg-primary/10">
           <CardHeader>
@@ -90,7 +97,7 @@ export function Home({
             </span>
             <div>
               <CardTitle className="text-[16px]">正在监听热键</CardTitle>
-              <CardDescription>按住即可开始录音，松开自动转写并粘贴</CardDescription>
+              <CardDescription>按住即可开始录音，松开自动本地识别并粘贴</CardDescription>
             </div>
           </div>
           <Badge variant="secondary" className="px-3 py-1.5 font-mono text-[12px]">
@@ -100,22 +107,31 @@ export function Home({
         <Separator />
         <div className="grid grid-cols-3 gap-6 px-7 py-5">
           <div className="flex flex-col gap-1">
-            <span className="relative inline-block w-fit text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-              快速模式
-              <FastMark />
+            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+              语音识别
             </span>
             <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-              <span className={`size-1.5 rounded-full ${streamingOk ? 'bg-success' : 'bg-destructive'}`} />
-              {streamingOk ? '已就绪' : '未配置'}
+              <span className={`size-1.5 rounded-full ${asr.dotClass}`} />
+              {asr.label}
+              {asrStatus?.state === 'error' && (
+                <button
+                  type="button"
+                  onClick={refreshAsrStatus}
+                  title="刷新状态"
+                  className="ml-1 text-muted-foreground hover:text-foreground"
+                >
+                  <RefreshCw size={12} />
+                </button>
+              )}
             </span>
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-              普通模式
+              运行方式
             </span>
             <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-              <span className={`size-1.5 rounded-full ${batchOk ? 'bg-success' : 'bg-destructive'}`} />
-              {batchOk ? '已就绪' : '未配置'}
+              <span className="size-1.5 rounded-full bg-success" />
+              内置 TinyASR
             </span>
           </div>
           <div className="flex flex-col gap-1">
@@ -128,46 +144,10 @@ export function Home({
             </span>
           </div>
         </div>
-      </Card>
-
-      {/* 账号与额度 */}
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle className="text-[14px]">
-              {authStatus?.loggedIn ? '账号与额度' : '登录账号'}
-            </CardTitle>
-            <CardDescription>
-              {authStatus?.loggedIn
-                ? '额度与订阅周期实时同步，转录结束后自动刷新'
-                : '登录后可使用快速模式，并在这里查看剩余额度'}
-            </CardDescription>
-          </div>
-          {authStatus?.loggedIn ? (
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="px-2.5 py-1 font-normal">
-                {authStatus.email}
-              </Badge>
-              <Button variant="outline" size="icon" onClick={refreshQuota} title="刷新额度">
-                <RefreshCw className="size-3.5" />
-              </Button>
-            </div>
-          ) : (
-            <Button size="sm" onClick={() => onNavigate('settings')}>
-              去登录
-            </Button>
-          )}
-        </CardHeader>
-        {authStatus?.loggedIn && (
+        {asrStatus?.state === 'error' && asrStatus.error && (
           <>
             <Separator />
-            <div className="px-7 py-5">
-              {quota ? (
-                <QuotaGauge quota={quota} />
-              ) : (
-                <div className="text-[12px] text-muted-foreground">额度加载中...</div>
-              )}
-            </div>
+            <div className="px-7 py-3 text-[12px] text-destructive">{asrStatus.error}</div>
           </>
         )}
       </Card>
@@ -205,7 +185,7 @@ export function Home({
       </section>
 
       <p className="px-0.5 pb-2 text-[11px] leading-relaxed text-muted-foreground">
-        录音采样率固定为 16 kHz。识别与粘贴均在本地完成，转写内容不会上传到除所选 API 提供商之外的任何服务器。
+        语音识别使用内置 TinyASR 本地离线完成（16 kHz PCM），无需账号、API Key 或联网；仅在开启 AI 润色时才会将文本发送至所配置的模型服务。
       </p>
     </div>
   )

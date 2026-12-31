@@ -12,6 +12,7 @@ dist
 dist-ssr
 out
 release
+vendor/tinyasr
 *.local
 
 .env

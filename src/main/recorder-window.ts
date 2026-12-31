@@ -3,16 +3,17 @@ import { join } from 'node:path'
 import { is } from '@electron-toolkit/utils'
 import { config } from './config'
 import { IpcChannel } from '../shared/ipc'
-import { isStreamingConfigured, pushStreamingChunk } from './streaming'
 
 let recorderWindow: BrowserWindow | null = null
 let resolveStop: ((audio: Buffer) => void) | null = null
-// stopMicRecording 可能在录音器窗口还没跑到注册 RecordingStop 监听器之前就被
-// 调用（按键极短时）；提前发送会被丢弃，永远等不到 recorder:stopped。用这个
-// Promise 让 stop 先等 start 真正送达，再发送停止指令。
-let recorderReady: Promise<void> | null = null
+let chunkListener: ((chunk: Buffer) => void) | null = null
+let recorderLoaded: Promise<void> | null = null
 
-function createRecorderWindow(): BrowserWindow {
+function ensureRecorderWindow(): { win: BrowserWindow; ready: Promise<void> } {
+  if (recorderWindow && !recorderWindow.isDestroyed() && recorderLoaded) {
+    return { win: recorderWindow, ready: recorderLoaded }
+  }
+
   const win = new BrowserWindow({
     show: false,
     webPreferences: {
@@ -21,10 +22,20 @@ function createRecorderWindow(): BrowserWindow {
     },
   })
 
-  const query = `?sampleRate=${config.audio.sampleRate}&streaming=${isStreamingConfigured() ? '1' : '0'}`
-  console.log(`[recorder-window] creating with query=${query}`)
+  const query = `?sampleRate=${config.audio.sampleRate}`
+  console.log(`[recorder-window] creating reusable window with query=${query}`)
   win.webContents.on('console-message', (_event, _level, message) => {
     console.log(`[recorder-window console] ${message}`)
+  })
+  win.on('closed', () => {
+    if (recorderWindow === win) {
+      recorderWindow = null
+      recorderLoaded = null
+    }
+  })
+
+  const ready = new Promise<void>((resolve) => {
+    win.webContents.once('did-finish-load', () => resolve())
   })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
@@ -33,7 +44,9 @@ function createRecorderWindow(): BrowserWindow {
     win.loadFile(join(__dirname, '../renderer/recorder.html'), { search: query })
   }
 
-  return win
+  recorderWindow = win
+  recorderLoaded = ready
+  return { win, ready }
 }
 
 ipcMain.on('recorder:stopped', (_event, chunk: ArrayBuffer | null) => {
@@ -42,33 +55,27 @@ ipcMain.on('recorder:stopped', (_event, chunk: ArrayBuffer | null) => {
 })
 
 ipcMain.on(IpcChannel.AudioChunk, (_event, chunk: ArrayBuffer) => {
-  try {
-    pushStreamingChunk(chunk)
-  } catch (error) {
-    console.error('[recorder-window] 转发音频块失败', error)
-  }
+  chunkListener?.(Buffer.from(chunk))
 })
 
-export function startMicRecording(): void {
-  // recreate every time: the recorder window's streaming/sampleRate mode is baked
-  // into its URL query at load time, so a stale window would silently keep using
-  // whatever config was active when it was first created.
-  if (recorderWindow) {
-    recorderWindow.destroy()
-    recorderWindow = null
-  }
-  recorderWindow = createRecorderWindow()
-  const win = recorderWindow
-  recorderReady = new Promise((resolve) => {
-    win.webContents.once('did-finish-load', () => {
+export function initRecorderWindow(): void {
+  ensureRecorderWindow()
+}
+
+export function startMicRecording(onChunk?: (chunk: Buffer) => void): void {
+  chunkListener = onChunk ?? null
+  const { win, ready } = ensureRecorderWindow()
+  void ready.then(() => {
+    if (!win.isDestroyed()) {
       win.webContents.send(IpcChannel.RecordingStart)
-      resolve()
-    })
+    }
   })
 }
 
 export async function stopMicRecording(): Promise<Buffer> {
-  await recorderReady
+  chunkListener = null
+  if (recorderLoaded) await recorderLoaded
+  if (!recorderWindow || recorderWindow.isDestroyed()) return Buffer.alloc(0)
   return new Promise((resolve) => {
     resolveStop = resolve
     recorderWindow?.webContents.send(IpcChannel.RecordingStop)

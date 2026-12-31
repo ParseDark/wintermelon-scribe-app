@@ -24,6 +24,7 @@ const STAGE_LABEL: Record<PipelineStage, string> = {
 }
 
 const PROVIDER_LABEL: Record<TranscriptionProviderLabel, string> = {
+  tinyasr: '本地',
   paraformer: '快速',
   siliconflow: '普通',
   groq: '普通',
@@ -185,14 +186,7 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
         )}
 
         {provider && view.kind !== 'error' && (
-          <span className="caption-provider">
-            {PROVIDER_LABEL[provider]}
-            {provider === 'paraformer' && (
-              <span className="caption-provider-mark" aria-hidden="true">
-                ⚡
-              </span>
-            )}
-          </span>
+          <span className="caption-provider">{PROVIDER_LABEL[provider]}</span>
         )}
         {cancellable && <span className="caption-esc-hint">Esc 终止</span>}
       </div>

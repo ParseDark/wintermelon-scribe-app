@@ -1,16 +1,9 @@
 import { BrowserWindow } from 'electron'
 import { EventEmitter } from 'node:events'
 import { startMicRecording, stopMicRecording } from './recorder-window'
-import { transcribe, isTranscriptionConfigured } from './transcription'
-import {
-  isStreamingConfigured,
-  startStreamingSession,
-  endStreamingSession,
-  streamingProviderLabel,
-} from './streaming'
+import { transcribePcm16WithTinyAsr } from './tinyasr'
 import { processWithLlm, isLlmConfigured, isLlmEnabledButUnconfigured } from './llm'
 import { pasteToCursor } from './paste'
-import { config } from './config'
 import { notify, playCue } from './notify'
 import {
   IpcChannel,
@@ -21,15 +14,26 @@ import {
   type TranscriptionProviderLabel,
 } from '../shared/ipc'
 
+// TinyASR 本地推理很快：短句以 300ms 基础间隔快速出字；长句按上次解码耗时自动降频，
+// 避免 CPU 拉满或在松开热键时抢占 aoa-asr 的模型锁。
+const BASE_PARTIAL_INTERVAL_MS = 300
+const PARTIAL_BACKOFF_FACTOR = 1.2
+// 16 kHz / 单声道 / PCM16 = 32,000 bytes/s，攒够 250ms 音频即触发第一次中间识别。
+const MIN_PARTIAL_BYTES = 16000 * 2 * 0.25
+
 let recording = false
 let recordStartedAt = 0
-let streamingThisRound = false
 let cancelled = false
 // true 从 beginRecording 到这一轮彻底收尾（成功/失败/取消）为止，覆盖录音→
-// 转录→润色→粘贴整个区间。recording 只覆盖"物理录音中"，热键一松开就变
-// false，但 pipeline 往往还在跑，caption 浮窗也还显示着——ESC 能否取消要看
-// 这个，不能看 recording。
+// 转录→润色→粘贴整个区间。ESC 能否取消要看这个，不能看 recording。
 let roundActive = false
+
+let partialChunks: Buffer[] = []
+let partialBytes = 0
+let partialTimer: NodeJS.Timeout | null = null
+let partialInFlight = false
+let partialAbort: AbortController | null = null
+let lastPartialText = ''
 
 // In-main-process pub/sub for windows (e.g. caption-window) that need to react
 // to pipeline events without round-tripping through a renderer.
@@ -59,98 +63,116 @@ function emitCancelled(): void {
   broadcast<undefined>(IpcChannel.PipelineCancelled, undefined)
 }
 
-function currentProvider(streaming: boolean): TranscriptionProviderLabel {
-  if (streaming) return streamingProviderLabel() ?? 'paraformer'
-  return config.transcriptionProvider === 'groq' ? 'groq' : 'siliconflow'
+function stopPartialLoop(): void {
+  if (partialTimer) {
+    clearTimeout(partialTimer)
+    partialTimer = null
+  }
+  if (partialAbort) {
+    partialAbort.abort()
+    partialAbort = null
+  }
+  partialInFlight = false
+  partialChunks = []
+  partialBytes = 0
+  lastPartialText = ''
+}
+
+function scheduleNextPartial(delayMs: number): void {
+  if (!recording || cancelled) return
+  if (partialTimer) clearTimeout(partialTimer)
+  partialTimer = setTimeout(() => {
+    partialTimer = null
+    runPartialTranscribe()
+  }, delayMs)
+}
+
+function runPartialTranscribe(): void {
+  if (!recording || cancelled || partialInFlight) return
+  if (partialBytes < MIN_PARTIAL_BYTES) return
+
+  const snapshot = Buffer.concat(partialChunks)
+  const controller = new AbortController()
+  partialInFlight = true
+  partialAbort = controller
+  let lastInferMs = 0
+
+  transcribePcm16WithTinyAsr(snapshot, { signal: controller.signal })
+    .then(({ text, inferenceTime }) => {
+      lastInferMs = inferenceTime * 1000
+      if (!recording || cancelled || !text || text === lastPartialText) return
+      lastPartialText = text
+      emitStreamingTranscript({ text, isFinal: false })
+    })
+    .catch((error: unknown) => {
+      if (controller.signal.aborted) return
+      console.warn('[pipeline] 中间识别失败（已忽略，不影响最终结果）', error)
+    })
+    .finally(() => {
+      if (partialAbort === controller) {
+        partialAbort = null
+        partialInFlight = false
+        const nextDelay = Math.max(
+          BASE_PARTIAL_INTERVAL_MS,
+          Math.round(lastInferMs * PARTIAL_BACKOFF_FACTOR),
+        )
+        scheduleNextPartial(nextDelay)
+      }
+    })
 }
 
 export function beginRecording(): void {
   if (recording) return
 
-  const streaming = config.streaming.enabled
-  console.log(`[pipeline] beginRecording streaming=${streaming} provider=${config.streaming.provider}`)
-  // 配置缺失时这一轮根本起不来。此处 return 之前必须把错误播出去（浮窗会因此
-  // 弹出并显示原因），否则用户按了热键屏幕上毫无反应，无从判断是没填 Key 还是
-  // 热键没生效。
-  // 面向用户的文案统一用「快速 / 普通」这套模式名，不出现具体服务商（DashScope、
-  // SiliconFlow…）：那是实现细节，用户在设置页面对的也是同一套模式名，暴露厂商
-  // 只会让人对不上号。
-  if (streaming && !isStreamingConfigured()) {
-    emitError('transcribing', '快速模式需要登录账号，请在设置里登录')
-    return
-  }
-  if (!streaming && !isTranscriptionConfigured()) {
-    emitError('transcribing', '普通模式 API Key 未设置，请在设置里填写')
-    return
-  }
-
-  // 记住本轮的选择：停止时若重新读取配置，用户中途改设置会导致启动/结束走到
-  // 不同的引擎，流式结果就白白丢掉了。
-  streamingThisRound = streaming
+  console.log('[pipeline] beginRecording provider=tinyasr (adaptive streaming preview)')
+  stopPartialLoop()
   recording = true
   cancelled = false
   roundActive = true
   recordStartedAt = Date.now()
   playCue('start')
-  emitStatus('recording', currentProvider(streaming))
-  startMicRecording()
+  emitStatus('recording', 'tinyasr')
 
-  if (streaming) {
-    startStreamingSession(emitStreamingTranscript).catch((error) => {
-      console.error('[streaming] 启动流式识别会话失败', error)
-    })
-  }
+  startMicRecording((chunk) => {
+    if (!recording || cancelled) return
+    partialChunks.push(chunk)
+    partialBytes += chunk.byteLength
+    // 首段音频攒够 250ms 立刻触发第一次识别，不等定时器。
+    if (!partialInFlight && !partialTimer && partialBytes >= MIN_PARTIAL_BYTES) {
+      runPartialTranscribe()
+    }
+  })
 }
 
 export async function endRecordingAndProcess(): Promise<void> {
   if (!recording) return
   recording = false
+  stopPartialLoop()
   playCue('stop')
 
   try {
     const recordTime = (Date.now() - recordStartedAt) / 1000
-    const streaming = streamingThisRound
-    streamingThisRound = false
-    const [audio, streamedText] = await Promise.all([
-      stopMicRecording(),
-      streaming
-        ? endStreamingSession().catch((error) => {
-            console.error('[streaming] 结束流式识别会话失败', error)
-            return ''
-          })
-        : Promise.resolve(''),
-    ])
+    const audio = await stopMicRecording()
 
-    // 音频/流式结果到手之后才检查：确保录音器和流式会话总能被正常收尾，不留
-    // 悬挂的连接或窗口，只是不再往下走转录/润色/粘贴。
     if (cancelled) return
+    if (audio.length === 0) return
 
-    let rawText = streamedText
-    let inferenceTime = 0
-
-    if (!streaming) {
-      if (audio.length === 0) return
-      emitStatus('transcribing', currentProvider(false))
-      const result = await transcribe(audio)
-      rawText = result.text
-      inferenceTime = result.inferenceTime
-    }
+    emitStatus('transcribing', 'tinyasr')
+    const result = await transcribePcm16WithTinyAsr(audio)
+    const rawText = result.text
+    const inferenceTime = result.inferenceTime
 
     if (cancelled) return
 
     if (!rawText) {
-      emitError('transcribing', '转录失败或无内容')
+      emitError('transcribing', '未识别到语音内容')
       return
     }
 
     let finalText = rawText
     let llmTime = 0
-    // 先按"打算润色"初始化，真正拿到润色结果前不算数：润色抛错时要回落成 false，
-    // 否则历史记录里会留下一条"已润色"、内容却是原文的条目。
     let llmApplied = isLlmConfigured()
 
-    // 开了润色却没填 Key：以前这里静默走 else 分支，用户拿到的是未润色的原文，
-    // 却完全不知道润色没跑过。提示一次，但不中断——转录结果本身仍然有效，照常粘贴。
     if (isLlmEnabledButUnconfigured()) {
       notify('润色已跳过', '润色 API Key 未设置，已直接粘贴原文')
     }
@@ -166,16 +188,11 @@ export async function endRecordingAndProcess(): Promise<void> {
           llmTime = llmResult.processTime
           emitStreamingTranscript({ text: finalText, isFinal: true })
         } else {
-          // 请求成功但没吐出任何内容，等同于没润色。
           llmApplied = false
         }
       } catch (error) {
-        // 流式中途失败：已经吐给悬浮字幕的润色片段作废，finalText 保持
-        // 原文（rawText），不粘贴被截断的半截润色结果。
         llmApplied = false
         emitError('llm-processing', error instanceof Error ? error.message : String(error))
-        // 把浮窗上残留的半截润色文字改回原文，否则用户看到的是被截断的润色稿，
-        // 跟真正粘贴出去的原文对不上。
         emitStreamingTranscript({ text: rawText, isFinal: true })
       }
     }
@@ -209,6 +226,7 @@ export async function endRecordingAndProcess(): Promise<void> {
 export function cancelCurrentRound(): void {
   if (!roundActive) return
   cancelled = true
+  stopPartialLoop()
   emitCancelled()
   if (recording) void endRecordingAndProcess()
 }

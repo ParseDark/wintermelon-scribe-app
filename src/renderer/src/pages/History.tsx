@@ -1,20 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { HistoryEntry, TranscriptionProviderLabel } from '../../../shared/ipc'
+import type { HistoryEntry } from '../../../shared/ipc'
 import { Card } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Separator } from '../components/ui/separator'
 import { TranscriptRow } from '../components/TranscriptRow'
 
-type Filter = 'all' | 'polished' | 'raw-only' | 'failed' | TranscriptionProviderLabel
+type Filter = 'all' | 'polished' | 'raw-only' | 'failed'
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: '全部' },
   { value: 'polished', label: '已润色' },
   { value: 'raw-only', label: '仅原文' },
   { value: 'failed', label: '失败' },
-  { value: 'paraformer', label: '快速' },
-  { value: 'siliconflow', label: '普通' },
 ]
 
 function dayLabel(timestamp: number): string {
@@ -142,13 +140,6 @@ export function History(): React.JSX.Element {
                 onClick={() => setFilter(item.value)}
               >
                 {item.label}
-                {/* 这一排是 overflow-x-auto，绝对定位的角标会被裁掉，改成行内跟在
-                    文字后面。 */}
-                {item.value === 'paraformer' && (
-                  <span aria-hidden="true" className="ml-0.5 text-[12px] leading-none text-warning">
-                    ⚡
-                  </span>
-                )}
               </Badge>
             ))}
           </div>

@@ -3,7 +3,6 @@ import type { Hotkey } from './hotkey'
 export const IpcChannel = {
   RecordingStart: 'recording:start',
   RecordingStop: 'recording:stop',
-  RecordingAudioData: 'recording:audio-data',
   AudioChunk: 'recording:audio-chunk',
   StreamingTranscript: 'streaming:transcript',
   PipelineStatus: 'pipeline:status',
@@ -24,14 +23,7 @@ export const IpcChannel = {
   HotkeyPause: 'hotkey:pause',
   HotkeyResume: 'hotkey:resume',
   PasteText: 'paste:text',
-  AuthStatus: 'auth:status',
-  AuthSignIn: 'auth:sign-in',
-  AuthSignUp: 'auth:sign-up',
-  AuthSignOut: 'auth:sign-out',
-  AuthQuota: 'auth:quota',
-  AuthRequestEmailCode: 'auth:request-email-code',
-  AuthVerifyEmailCode: 'auth:verify-email-code',
-  AuthActivateCode: 'auth:activate-code',
+  TinyAsrStatus: 'tinyasr:status',
 } as const
 
 export const DEFAULT_LLM_PROMPT =
@@ -39,32 +31,13 @@ export const DEFAULT_LLM_PROMPT =
 
 export type PipelineStage = 'recording' | 'transcribing' | 'llm-processing' | 'pasting'
 
-export type TranscriptionProviderLabel = 'paraformer' | 'siliconflow' | 'groq'
+// 历史记录可能包含旧版本写下的 provider，这里保留兼容字符串供 UI 展示，新记录统一为 'tinyasr'。
+export type TranscriptionProviderLabel = 'tinyasr' | 'paraformer' | 'siliconflow' | 'groq'
 
-export type StreamingProvider = 'paraformer'
-
-export interface AuthStatus {
-  loggedIn: boolean
-  email?: string
-  userId?: string
-  /** 注册即发验证码；未验证前为 false。发码/验码接口只在登录后可用。 */
-  emailVerified?: boolean
-}
-
-export type AuthResult = { ok: true; status: AuthStatus } | { ok: false; message: string }
-
-export type EmailCodeResult = { ok: true } | { ok: false; message: string }
-
-/** 激活码兑换结果：成功时带回最新额度 */
-export type ActivateResult = { ok: true; quota: QuotaInfo } | { ok: false; message: string }
-
-export interface QuotaInfo {
-  totalSeconds: number
-  usedSeconds: number
-  availableSeconds: number | null
-  resetAt: string
-  maxConcurrency: number
-  maxSessionSeconds: number
+export interface TinyAsrStatus {
+  state: 'starting' | 'ready' | 'error'
+  port: number | null
+  error?: string
 }
 
 export interface PipelineStatusPayload {
@@ -115,20 +88,7 @@ export interface PermissionsStatus {
 }
 
 export interface AppConfig {
-  transcriptionProvider: 'siliconflow' | 'groq'
-  siliconflow: { apiUrl: string; apiKey: string; model: string }
-  groq: { apiUrl: string; apiKey: string; model: string }
   audio: { sampleRate: number }
-  // 语音转录服务（鉴权 + 计费 + 流式 ASR 网关）。快速模式走这里的网关。
-  service: { apiUrl: string; gatewayUrl: string; authOrigin: string }
-  streaming: {
-    enabled: boolean
-    provider: StreamingProvider
-    paraformerModel: string
-    languageHints: string[]
-    semanticPunctuation: boolean
-    disfluencyRemoval: boolean
-  }
   llm: {
     enabled: boolean
     apiKey: string
