@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 out
+dist-tauri
+src-tauri/target
 release
 vendor/tinyasr
 *.local

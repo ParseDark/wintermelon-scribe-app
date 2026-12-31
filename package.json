@@ -11,6 +11,8 @@
     "lint": "oxlint",
     "preview": "electron-vite preview",
     "build:mac": "npm run build && electron-builder --mac",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
     "release:upload": "node scripts/upload-release-to-r2.mjs"
   },
   "build": {
@@ -59,6 +61,7 @@
   "dependencies": {
     "@electron-toolkit/preload": "3.0.1",
     "@electron-toolkit/utils": "3.0.0",
+    "@tauri-apps/api": "^2.13.0",
     "dotenv": "^17.4.2",
     "openai": "^7.3.0",
     "uiohook-napi": "^1.5.5"
@@ -71,6 +74,7 @@
     "@radix-ui/react-switch": "^1.3.7",
     "@radix-ui/react-tabs": "^1.1.21",
     "@tailwindcss/vite": "4",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^24.13.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",

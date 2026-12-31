@@ -1,0 +1,64 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "冬瓜速记",
+  "version": "0.2.4",
+  "identifier": "com.parsedark.wintermelon-scribe",
+  "build": {
+    "beforeDevCommand": "./node_modules/.bin/vite --config vite.tauri.config.ts",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "./node_modules/.bin/vite build --config vite.tauri.config.ts",
+    "frontendDist": "../dist-tauri"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "冬瓜速记",
+        "width": 760,
+        "height": 600,
+        "minWidth": 760,
+        "maxWidth": 760,
+        "minHeight": 440,
+        "resizable": true,
+        "maximizable": false,
+        "fullscreen": false,
+        "center": true
+      },
+      {
+        "label": "caption",
+        "title": "Caption",
+        "url": "caption.html",
+        "width": 640,
+        "height": 88,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "focus": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["dmg", "app"],
+    "icon": [
+      "../build/icon.icns"
+    ],
+    "resources": {
+      "../vendor/tinyasr/models/zh.tzf": "models/zh.tzf",
+      "../vendor/tinyasr/models/silero_vad.onnx": "models/silero_vad.onnx",
+      "../src/renderer/public/icons/trayIconTemplate.png": "icons/trayIconTemplate.png"
+    },
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "entitlements": "../build/entitlements.mac.plist"
+    }
+  }
+}
