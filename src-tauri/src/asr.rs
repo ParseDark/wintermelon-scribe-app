@@ -261,6 +261,12 @@ impl TinyAsrEngine {
         let raw = join_words(&words);
         let text = traditional_to_simplified(&raw);
         let infer_sec = t0.elapsed().as_secs_f64();
+        eprintln!(
+            "[tinyasr] audio_ms={:.0} infer_ms={:.1} chars={}",
+            samples.len() as f64 / 16.0,
+            infer_sec * 1000.0,
+            text.chars().count()
+        );
         Ok((text, infer_sec))
     }
 }

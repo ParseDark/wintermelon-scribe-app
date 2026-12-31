@@ -158,6 +158,21 @@ impl PipelineController {
             }
 
             let record_time = samples.len() as f64 / 16_000.0;
+            let mut peak = 0.0_f32;
+            let mut sum_sq = 0.0_f64;
+            for &s in &samples {
+                let a = s.abs();
+                if a > peak {
+                    peak = a;
+                }
+                sum_sq += (s as f64) * (s as f64);
+            }
+            let rms = (sum_sq / samples.len() as f64).sqrt();
+            eprintln!(
+                "[pipeline] final audio samples={} dur={:.2}s peak={peak:.4} rms={rms:.5}",
+                samples.len(),
+                record_time
+            );
             let _ = app.emit(
                 "pipeline:status",
                 PipelineStatusPayload {
