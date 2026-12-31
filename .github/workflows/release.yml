@@ -1,0 +1,106 @@
+name: Build & Release macOS (Tauri 2)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional release tag to upload artifacts to (e.g. v0.2.4)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: macOS (${{ matrix.arch }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            target: aarch64-apple-darwin
+          - arch: x64
+            target: x86_64-apple-darwin
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install Rust toolchain (1.90.0)
+        uses: dtolnay/rust-toolchain@1.90.0
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo registry & build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Download TinyASR models
+        run: |
+          mkdir -p vendor/tinyasr/models
+          BASE_URL="https://raw.githubusercontent.com/dkaraush/tinyasr/main/models"
+          for name in zh.tzf silero_vad.onnx; do
+            echo "Downloading ${name}.gz..."
+            curl -fSL --retry 3 --retry-delay 2 "${BASE_URL}/${name}.gz" | gzip -dc > "vendor/tinyasr/models/${name}"
+          done
+          ls -lh vendor/tinyasr/models/
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build Tauri app (.app)
+        run: |
+          pnpm exec tauri build \
+            --target ${{ matrix.target }} \
+            --bundles app \
+            --ignore-version-mismatches \
+            --no-sign
+
+      - name: Create compressed DMG with hdiutil
+        id: dmg
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          APP_PATH="src-tauri/target/${{ matrix.target }}/release/bundle/macos/冬瓜速记.app"
+          DMG_NAME="冬瓜速记_${VERSION}_${{ matrix.arch }}.dmg"
+          DMG_PATH="dist-release/${DMG_NAME}"
+          mkdir -p dist-release
+          hdiutil create \
+            -volname "冬瓜速记" \
+            -srcfolder "$APP_PATH" \
+            -ov \
+            -format UDZO \
+            "$DMG_PATH"
+          ls -lh "$DMG_PATH"
+          echo "dmg_path=${DMG_PATH}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wintermelon-scribe-${{ matrix.arch }}
+          path: ${{ steps.dmg.outputs.dmg_path }}
+
+      - name: Upload DMG to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          files: ${{ steps.dmg.outputs.dmg_path }}
+          generate_release_notes: true
