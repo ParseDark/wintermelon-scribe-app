@@ -100,6 +100,36 @@ body,
   border-color: rgba(248, 113, 113, 0.35);
 }
 
+/* 流式有正文时，松手后的「正在识别/润色/粘贴」挂在胶囊左上角，不挤掉正文 */
+.caption-status-badge {
+  position: absolute;
+  top: -11px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(24, 24, 30, 0.92);
+  border: 1px solid rgba(124, 140, 255, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  animation: caption-pop-in 0.2s ease both;
+}
+
+.caption-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  box-shadow: 0 0 6px var(--accent-2);
+}
+
 /* --------------------------------- 左侧指示器 -------------------------------- */
 
 .caption-lead {

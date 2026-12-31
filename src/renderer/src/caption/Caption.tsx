@@ -51,9 +51,11 @@ type CaptionBridge = Pick<
 export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.Element {
   const [view, setView] = useState<ViewState>({ kind: 'hidden' })
   const [provider, setProvider] = useState<TranscriptionProviderLabel | null>(null)
+  const [statusBadge, setStatusBadge] = useState<Exclude<PipelineStage, 'recording'> | null>(null)
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // 本轮是否出现过流式文本。事件回调只注册一次，读 state 会拿到闭包里的旧值，用 ref。
   const sawStreamingRef = useRef(false)
+  const lastStreamingTextRef = useRef('')
 
   useEffect(() => {
     const source: CaptionBridge = bridge ?? window.scribeBridge
@@ -72,7 +74,21 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
       clearHideTimer()
       if (nextProvider) setProvider(nextProvider)
       // recording 是每轮的起点，在这里重置本轮状态。
-      if (stage === 'recording') sawStreamingRef.current = false
+      if (stage === 'recording') {
+        sawStreamingRef.current = false
+        lastStreamingTextRef.current = ''
+        setStatusBadge(null)
+        setView({ kind: 'stage', stage })
+        return
+      }
+      // 已经有流式文本时，松手后的「正在识别/润色/粘贴」不再清掉正文，
+      // 改为挂在胶囊左上角的小 badge，避免气泡剧烈收缩和文字闪烁。
+      if (sawStreamingRef.current && lastStreamingTextRef.current) {
+        setStatusBadge(stage)
+        setView({ kind: 'streaming', text: lastStreamingTextRef.current })
+        return
+      }
+      setStatusBadge(null)
       setView({ kind: 'stage', stage })
     })
 
@@ -82,10 +98,12 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
       if (!text) return
       clearHideTimer()
       sawStreamingRef.current = true
+      lastStreamingTextRef.current = text
       setView({ kind: 'streaming', text })
     })
 
     source.onPipelineResult((payload: PipelineResultPayload) => {
+      setStatusBadge(null)
       // 快速模式下文字已经边说边显示过了，结果态直接定格；普通模式没有流式过程，
       // 这时才用打字机把结果打出来。
       setView({
@@ -97,6 +115,7 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
     })
 
     source.onPipelineError((payload: PipelineErrorPayload) => {
+      setStatusBadge(null)
       setView({ kind: 'error', message: payload.message })
       // 与 caption-window.ts 的 ERROR_VISIBLE_MS 保持一致：内容先于窗口消失会
       // 留下一个空胶囊，反之窗口先关则文字被截断。
@@ -107,6 +126,7 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
     // "这一轮从未发生过"一致。
     source.onPipelineCancelled(() => {
       clearHideTimer()
+      setStatusBadge(null)
       setView({ kind: 'hidden' })
     })
 
@@ -148,11 +168,20 @@ export function Caption({ bridge }: { bridge?: CaptionBridge } = {}): React.JSX.
       >
         <span className="caption-glow" aria-hidden="true" />
 
+        {statusBadge && view.kind === 'streaming' && (
+          <span className="caption-status-badge">
+            <span className="caption-status-dot" aria-hidden="true" />
+            {STAGE_LABEL[statusBadge]}
+          </span>
+        )}
+
         <span className="caption-lead" aria-hidden="true">
           {view.kind === 'error' ? (
             <span className="caption-warn">!</span>
           ) : view.kind === 'result' ? (
             <span className="caption-check">✓</span>
+          ) : statusBadge ? (
+            <span className="caption-spinner" />
           ) : isListening || view.kind === 'streaming' ? (
             <span className="caption-wave">
               <i />
