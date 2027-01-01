@@ -30,8 +30,11 @@ export function Settings({
   onConfigChange: (next: AppConfig) => void
 }): React.JSX.Element {
   const [category, setCategory] = useState<Category>('transcription')
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const latestConfigRef = useRef<AppConfig>(config)
+  const mountedRef = useRef(true)
   const [models, setModels] = useState<string[]>([])
   const [modelsLoading, setModelsLoading] = useState(false)
   const [modelsError, setModelsError] = useState<string | null>(null)
@@ -39,26 +42,70 @@ export function Settings({
   const [appVersion, setAppVersion] = useState<string | null>(null)
 
   useEffect(() => {
-    void window.scribeBridge.getAppVersion().then(setAppVersion)
-    void window.scribeBridge.getTinyAsrStatus().then(setAsrStatus)
-  }, [])
+    latestConfigRef.current = config
+  }, [config])
 
   useEffect(() => {
+    mountedRef.current = true
+    window.scribeBridge
+      .getAppVersion()
+      .then((version) => {
+        if (mountedRef.current) setAppVersion(version)
+      })
+      .catch((err) => console.error('获取版本号失败:', err))
+    window.scribeBridge
+      .getTinyAsrStatus()
+      .then((status) => {
+        if (mountedRef.current) setAsrStatus(status)
+      })
+      .catch((err) => console.error('获取引擎状态失败:', err))
     return () => {
+      mountedRef.current = false
       if (saveTimer.current) clearTimeout(saveTimer.current)
+      if (resetTimer.current) clearTimeout(resetTimer.current)
     }
   }, [])
+
+  // 在「转录」页打开期间轮询 TinyASR 状态，避免长期停留在「启动中...」
+  useEffect(() => {
+    if (category !== 'transcription') return
+    let active = true
+    const refresh = (): void => {
+      window.scribeBridge
+        .getTinyAsrStatus()
+        .then((next) => {
+          if (active) setAsrStatus(next)
+        })
+        .catch((err) => console.error('轮询引擎状态失败:', err))
+    }
+    refresh()
+    const timer = setInterval(refresh, 1500)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
+  }, [category])
 
   const loadModels = useCallback(async (): Promise<void> => {
     setModelsLoading(true)
     setModelsError(null)
-    const result = await window.scribeBridge.listLlmModels(config.llm.apiBase, config.llm.apiKey)
-    if (result.ok) setModels(result.models)
-    else {
-      setModels([])
-      setModelsError(result.message)
+    try {
+      const result = await window.scribeBridge.listLlmModels(config.llm.apiBase, config.llm.apiKey)
+      if (!mountedRef.current) return
+      if (result.ok) setModels(result.models)
+      else {
+        setModels([])
+        setModelsError(result.message)
+      }
+    } catch (err) {
+      console.error('获取模型列表失败:', err)
+      if (mountedRef.current) {
+        setModels([])
+        setModelsError('获取模型列表失败，请检查网络或配置')
+      }
+    } finally {
+      if (mountedRef.current) setModelsLoading(false)
     }
-    setModelsLoading(false)
   }, [config.llm.apiBase, config.llm.apiKey])
 
   const llmReady = Boolean(config.llm.apiKey && config.llm.apiBase)
@@ -70,16 +117,34 @@ export function Settings({
   }, [category, llmReady])
 
   function patch(partial: Partial<AppConfig>): void {
-    const next = { ...config, ...partial }
+    const next = { ...latestConfigRef.current, ...partial }
+    latestConfigRef.current = next
     onConfigChange(next)
 
     if (saveTimer.current) clearTimeout(saveTimer.current)
+    if (resetTimer.current) clearTimeout(resetTimer.current)
     setSaveState('saving')
-    saveTimer.current = setTimeout(async () => {
-      const saved = await window.scribeBridge.setConfig(next)
-      onConfigChange(saved)
-      setSaveState('saved')
-      setTimeout(() => setSaveState('idle'), 1200)
+    saveTimer.current = setTimeout(() => {
+      const snapshot = latestConfigRef.current
+      void window.scribeBridge
+        .setConfig(snapshot)
+        .then((saved) => {
+          if (!mountedRef.current) return
+          // 若在请求返回前用户又有新的本地修改，不回滚本地最新状态。
+          if (latestConfigRef.current === snapshot) {
+            latestConfigRef.current = saved
+            onConfigChange(saved)
+            setSaveState('saved')
+            if (resetTimer.current) clearTimeout(resetTimer.current)
+            resetTimer.current = setTimeout(() => {
+              if (mountedRef.current) setSaveState('idle')
+            }, 1200)
+          }
+        })
+        .catch((err) => {
+          console.error('保存配置失败:', err)
+          if (mountedRef.current) setSaveState('error')
+        })
     }, 500)
   }
 
@@ -111,6 +176,11 @@ export function Settings({
             </span>
           )}
           {saveState === 'saving' && '保存中...'}
+          {saveState === 'error' && (
+            <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11.5px] font-medium text-destructive">
+              保存失败，请重试
+            </span>
+          )}
         </div>
       </div>
 
@@ -141,7 +211,12 @@ export function Settings({
                 size="icon"
                 className="size-8 shrink-0 rounded-lg"
                 title="刷新引擎状态"
-                onClick={() => void window.scribeBridge.getTinyAsrStatus().then(setAsrStatus)}
+                onClick={() =>
+                  void window.scribeBridge
+                    .getTinyAsrStatus()
+                    .then(setAsrStatus)
+                    .catch((err) => console.error('刷新引擎状态失败:', err))
+                }
               >
                 <RefreshCw size={13} />
               </Button>
@@ -184,6 +259,15 @@ export function Settings({
           {config.llm.enabled && (
             <CardContent className="flex flex-col gap-3.5 border-t border-border pt-4">
               <div className="grid grid-cols-2 gap-4">
+                <div className="col-span-2">
+                  <Field label="API Base URL" hint="兼容 OpenAI 协议的服务均可">
+                    <Input
+                      value={config.llm.apiBase}
+                      spellCheck={false}
+                      onChange={(e) => patch({ llm: { ...config.llm, apiBase: e.target.value } })}
+                    />
+                  </Field>
+                </div>
                 <Field
                   label="API Key"
                   error={!config.llm.apiKey ? '未配置密钥，润色会被跳过（不影响粘贴）' : undefined}
@@ -193,13 +277,6 @@ export function Settings({
                     invalid={!config.llm.apiKey}
                     placeholder="sk-..."
                     onValueChange={(apiKey) => patch({ llm: { ...config.llm, apiKey } })}
-                  />
-                </Field>
-                <Field label="API Base URL" hint="兼容 OpenAI 协议的服务均可">
-                  <Input
-                    value={config.llm.apiBase}
-                    spellCheck={false}
-                    onChange={(e) => patch({ llm: { ...config.llm, apiBase: e.target.value } })}
                   />
                 </Field>
                 <Field
@@ -228,12 +305,30 @@ export function Settings({
                   </div>
                 </Field>
               </div>
-              <Field label="提示词" hint="直接编辑即可自定义，清空则恢复默认">
-                <Textarea
-                  rows={3}
-                  value={config.llm.customPrompt || DEFAULT_LLM_PROMPT}
-                  onChange={(e) => patch({ llm: { ...config.llm, customPrompt: e.target.value } })}
-                />
+              <Field label="提示词" hint="留空时将使用默认提示词">
+                <div className="flex flex-col gap-2">
+                  <Textarea
+                    rows={3}
+                    value={config.llm.customPrompt}
+                    placeholder={DEFAULT_LLM_PROMPT}
+                    onChange={(e) =>
+                      patch({ llm: { ...config.llm, customPrompt: e.target.value } })
+                    }
+                  />
+                  {config.llm.customPrompt && (
+                    <div className="flex justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-[11.5px] text-muted-foreground hover:text-foreground"
+                        onClick={() => patch({ llm: { ...config.llm, customPrompt: '' } })}
+                      >
+                        恢复默认
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </Field>
             </CardContent>
           )}

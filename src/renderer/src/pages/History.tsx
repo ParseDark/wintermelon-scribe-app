@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Search } from 'lucide-react'
 import type { HistoryEntry } from '../../../shared/ipc'
 import { Card } from '../components/ui/card'
-import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { Input } from '../components/ui/input'
 import { Separator } from '../components/ui/separator'
 import { TranscriptRow } from '../components/TranscriptRow'
 
@@ -22,7 +23,7 @@ function dayLabel(timestamp: number): string {
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
   if (date.toDateString() === yesterday.toDateString()) return '昨天'
-  return date.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
+  return date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
 function groupByDay(entries: HistoryEntry[]): { label: string; entries: HistoryEntry[] }[] {
@@ -38,11 +39,21 @@ function groupByDay(entries: HistoryEntry[]): { label: string; entries: HistoryE
 
 export function History(): React.JSX.Element {
   const [entries, setEntries] = useState<HistoryEntry[]>([])
+  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
 
   function refresh(): void {
-    window.scribeBridge.listHistory().then(setEntries)
+    window.scribeBridge
+      .listHistory()
+      .then((next) => {
+        setEntries(next)
+        setLoading(false)
+      })
+      .catch((err) => {
+        console.error('加载历史记录失败:', err)
+        setLoading(false)
+      })
   }
 
   useEffect(() => {
@@ -72,8 +83,6 @@ export function History(): React.JSX.Element {
           return entry.success && !entry.llmApplied
         case 'failed':
           return !entry.success
-        default:
-          return entry.provider === filter
       }
     })
   }, [entries, search, filter])
@@ -81,17 +90,28 @@ export function History(): React.JSX.Element {
   const groups = useMemo(() => groupByDay(filtered), [filtered])
 
   async function handleCopy(text: string): Promise<void> {
-    await navigator.clipboard.writeText(text)
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch (err) {
+      console.error('复制失败:', err)
+    }
   }
 
   async function handleRepaste(text: string): Promise<void> {
-    await window.scribeBridge.pasteText(text)
+    try {
+      await window.scribeBridge.pasteText(text)
+    } catch (err) {
+      console.error('重新粘贴失败:', err)
+    }
   }
 
   async function handleDelete(id: string): Promise<void> {
-    if (!confirm('确认删除这条记录？')) return
-    const next = await window.scribeBridge.deleteHistoryEntry(id)
-    setEntries(next)
+    try {
+      const next = await window.scribeBridge.deleteHistoryEntry(id)
+      setEntries(next)
+    } catch (err) {
+      console.error('删除记录失败:', err)
+    }
   }
 
   function handleExport(): void {
@@ -117,14 +137,12 @@ export function History(): React.JSX.Element {
         <Card className="flex flex-col gap-3 px-6 py-4">
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[12px] text-muted-foreground">
-                ⌕
-              </span>
-              <input
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="搜索转写内容..."
-                className="h-8 w-full rounded-md border border-input bg-input pr-3 pl-8 text-[12.5px] text-foreground shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="h-8 pr-3 pl-8 text-[12.5px]"
               />
             </div>
             <Button variant="outline" disabled={filtered.length === 0} onClick={handleExport}>
@@ -132,22 +150,42 @@ export function History(): React.JSX.Element {
             </Button>
           </div>
           <div className="flex gap-1.5 overflow-x-auto">
-            {FILTERS.map((item) => (
-              <Badge
-                key={item.value}
-                variant={filter === item.value ? 'default' : 'outline'}
-                className="cursor-pointer px-2.5 py-1 text-[11.5px]"
-                onClick={() => setFilter(item.value)}
-              >
-                {item.label}
-              </Badge>
-            ))}
+            {FILTERS.map((item) => {
+              const active = filter === item.value
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilter(item.value)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center rounded-full border px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap transition-colors ${
+                    active
+                      ? 'border-transparent bg-primary text-primary-foreground'
+                      : 'border-border bg-transparent text-foreground hover:bg-muted'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
           </div>
         </Card>
       </div>
 
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
-        {groups.length === 0 ? (
+        {loading ? (
+          <Card>
+            <div className="px-7 py-8 text-center text-[12.5px] text-muted-foreground">
+              加载中...
+            </div>
+          </Card>
+        ) : entries.length === 0 ? (
+          <Card>
+            <div className="px-7 py-8 text-center text-[12.5px] text-muted-foreground">
+              还没有转写记录
+            </div>
+          </Card>
+        ) : groups.length === 0 ? (
           <Card>
             <div className="px-7 py-8 text-center text-[12.5px] text-muted-foreground">
               没有找到匹配的记录

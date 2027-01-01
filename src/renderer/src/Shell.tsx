@@ -11,15 +11,38 @@ import './App.css'
 function Shell(): React.JSX.Element {
   const [config, setConfig] = useState<AppConfig | null>(null)
   const [permissions, setPermissions] = useState<PermissionsStatus | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [view, setView] = useState<View>('home')
 
   const refreshPermissions = useCallback((): void => {
-    window.scribeBridge.checkPermissions().then(setPermissions)
+    window.scribeBridge
+      .checkPermissions()
+      .then((next) => {
+        setPermissions(next)
+        setLoadError(null)
+      })
+      .catch((err) => {
+        console.error('检查权限失败:', err)
+        setLoadError('无法获取系统权限状态，请重试。')
+      })
+  }, [])
+
+  const loadConfig = useCallback((): void => {
+    window.scribeBridge
+      .getConfig()
+      .then((next) => {
+        setConfig(next)
+        setLoadError(null)
+      })
+      .catch((err) => {
+        console.error('加载配置失败:', err)
+        setLoadError('无法加载应用配置，请重试。')
+      })
   }, [])
 
   useEffect(() => {
-    window.scribeBridge.getConfig().then(setConfig)
-  }, [])
+    loadConfig()
+  }, [loadConfig])
 
   // 权限可能在应用运行期间被系统设置里撤销，回到前台时重新检测。
   useEffect(() => {
@@ -27,6 +50,25 @@ function Shell(): React.JSX.Element {
     window.addEventListener('focus', refreshPermissions)
     return () => window.removeEventListener('focus', refreshPermissions)
   }, [refreshPermissions])
+
+  if (loadError && (!config || !permissions)) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+        <div className="text-[13px] text-destructive">{loadError}</div>
+        <button
+          type="button"
+          className="rounded-md border border-border bg-card px-3 py-1.5 text-[12px] font-medium hover:bg-accent"
+          onClick={() => {
+            setLoadError(null)
+            loadConfig()
+            refreshPermissions()
+          }}
+        >
+          重试
+        </button>
+      </div>
+    )
+  }
 
   if (!config || !permissions) {
     return (
@@ -57,7 +99,7 @@ function Shell(): React.JSX.Element {
 
   return (
     <div className="mx-auto flex h-full max-w-[720px] flex-col">
-      {/* logo 放大到 48px 后自带的留白已经够撑起头部高度，竖向 padding 相应收窄，
+      {/* logo 为 40px（size-10），自带的留白已足够撑起头部高度，竖向 padding 相应收窄，
           避免头部变高——那和"面板整体更矮"的目标相反。 */}
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background/70 px-6 py-2.5 backdrop-blur-xl">
         <div className="flex items-center gap-2.5">

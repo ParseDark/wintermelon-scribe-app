@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Accessibility, CheckCircle2, Mic, ShieldCheck } from 'lucide-react'
+import { formatHotkey } from '../../../shared/hotkey'
 import type { AppConfig, PermissionsStatus } from '../../../shared/ipc'
 import { Card, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { RestartBanner } from '../components/RestartBanner'
 import logoUrl from '../assets/logo-home.png'
 
 type Step = 1 | 2 | 3
@@ -30,6 +32,7 @@ function StepLabel({ step, title }: { step: Step; title: string }): React.JSX.El
 }
 
 export function Onboarding({
+  config,
   onComplete,
   initialStep = 1,
 }: {
@@ -39,9 +42,20 @@ export function Onboarding({
 }): React.JSX.Element {
   const [step, setStep] = useState<Step>(initialStep)
   const [permissions, setPermissions] = useState<PermissionsStatus | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const hotkeyLabel = formatHotkey(config.hotkey)
 
   function checkPerms(): void {
-    window.scribeBridge.checkPermissions().then(setPermissions)
+    window.scribeBridge
+      .checkPermissions()
+      .then((next) => {
+        setPermissions(next)
+        setActionError(null)
+      })
+      .catch((err) => {
+        console.error('检查权限失败:', err)
+        setActionError('权限状态检测失败，请重试。')
+      })
   }
 
   const permissionsReady =
@@ -59,8 +73,13 @@ export function Onboarding({
   }, [step])
 
   async function handleFinish(): Promise<void> {
-    const saved = await window.scribeBridge.setConfig({ onboarded: true })
-    onComplete(saved)
+    try {
+      const saved = await window.scribeBridge.setConfig({ onboarded: true })
+      onComplete(saved)
+    } catch (err) {
+      console.error('保存引导状态失败:', err)
+      setActionError('保存设置失败，请重试。')
+    }
   }
 
   return (
@@ -79,7 +98,7 @@ export function Onboarding({
             </div>
             <div className="flex items-center gap-2 rounded-2xl border border-border bg-muted/60 px-5 py-3 text-[13px] font-medium">
               <span>按住</span>
-              <span className="kbd-cap">⌃ /</span>
+              <span className="kbd-cap">{hotkeyLabel}</span>
               <span className="text-muted-foreground">→</span>
               <span>说话</span>
               <span className="text-muted-foreground">→</span>
@@ -124,7 +143,13 @@ export function Onboarding({
                   <Button
                     size="sm"
                     onClick={async () => {
-                      setPermissions(await window.scribeBridge.requestMicrophoneAccess())
+                      try {
+                        setActionError(null)
+                        setPermissions(await window.scribeBridge.requestMicrophoneAccess())
+                      } catch (err) {
+                        console.error('请求麦克风权限失败:', err)
+                        setActionError('请求麦克风权限失败，请在系统设置中手动授权。')
+                      }
                     }}
                   >
                     去授权
@@ -146,38 +171,42 @@ export function Onboarding({
                 </div>
                 {permissions?.accessibility ? (
                   <Badge variant="success">已授权</Badge>
-                ) : (
+                ) : permissions ? (
                   <Button
                     size="sm"
                     onClick={async () => {
-                      await window.scribeBridge.requestAccessibilityAccess()
-                      checkPerms()
+                      try {
+                        setActionError(null)
+                        await window.scribeBridge.requestAccessibilityAccess()
+                        checkPerms()
+                      } catch (err) {
+                        console.error('请求辅助功能权限失败:', err)
+                        setActionError('请求辅助功能权限失败，请在系统设置中手动授权。')
+                      }
                     }}
                   >
                     去授权
                   </Button>
+                ) : (
+                  <Badge variant="outline">检测中...</Badge>
                 )}
               </div>
             </div>
 
-            {!permissions?.accessibility && (
+            {actionError && <p className="max-w-[380px] text-[11px] text-destructive">{actionError}</p>}
+
+            {permissions && !permissions.accessibility && (
               <p className="max-w-[380px] text-[11px] text-muted-foreground">
                 如未看到系统弹窗，请前往系统设置 → 隐私与安全性 → 辅助功能，手动开启本应用。
               </p>
             )}
 
             {permissions?.needsRestart && (
-              <div className="flex w-full max-w-[400px] items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-left">
-                <div>
-                  <div className="text-[12.5px] font-semibold">需要重启应用</div>
-                  <div className="mt-0.5 text-[11px] text-muted-foreground">
-                    辅助功能权限已授予，重启后热键生效。
-                  </div>
-                </div>
-                <Button size="sm" onClick={() => window.scribeBridge.relaunchApp()}>
-                  立即重启
-                </Button>
-              </div>
+              <RestartBanner
+                compact
+                title="需要重启应用"
+                description="辅助功能权限已授予，重启后热键生效。"
+              />
             )}
 
             <div className="mt-1 flex w-full max-w-[400px] gap-2.5">
@@ -203,10 +232,11 @@ export function Onboarding({
             <div>
               <CardTitle className="text-[19px] font-bold">设置完成，试试看</CardTitle>
               <CardDescription className="mt-1.5 max-w-[360px] text-[13px] leading-relaxed">
-                在任意输入框按住 <span className="kbd-cap mx-0.5 h-5 text-[11px]">⌃ /</span>{' '}
+                在任意输入框按住 <span className="kbd-cap mx-0.5 h-5 text-[11px]">{hotkeyLabel}</span>{' '}
                 说一句话，松开即可看到本地识别并粘贴的结果。
               </CardDescription>
             </div>
+            {actionError && <p className="max-w-[360px] text-[11px] text-destructive">{actionError}</p>}
             <Button className="w-full max-w-[340px]" size="lg" onClick={handleFinish}>
               进入冬瓜速记
             </Button>

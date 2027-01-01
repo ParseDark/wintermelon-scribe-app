@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { HistoryEntry } from '../../../shared/ipc'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
@@ -36,6 +37,40 @@ export function TranscriptRow({
   onRepaste,
   onDelete,
 }: TranscriptRowProps): React.JSX.Element {
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+
+  function renderDeleteAction(): React.JSX.Element | null {
+    if (!onDelete) return null
+    if (confirmingDelete) {
+      return (
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setConfirmingDelete(false)}
+          >
+            取消
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => {
+              setConfirmingDelete(false)
+              onDelete(entry.id)
+            }}
+          >
+            确认删除
+          </Button>
+        </div>
+      )
+    }
+    return (
+      <Button variant="destructive" size="sm" onClick={() => setConfirmingDelete(true)}>
+        删除
+      </Button>
+    )
+  }
+
   if (!entry.success) {
     const errorText = entry.errorMessage ?? '转录失败'
 
@@ -70,11 +105,7 @@ export function TranscriptRow({
                 ⧉ 复制错误
               </Button>
             )}
-            {onDelete && (
-              <Button variant="destructive" size="sm" onClick={() => onDelete(entry.id)}>
-                删除
-              </Button>
-            )}
+            {renderDeleteAction()}
           </div>
         </div>
       </div>
@@ -131,11 +162,7 @@ export function TranscriptRow({
               ↩ 重新粘贴
             </Button>
           )}
-          {onDelete && (
-            <Button variant="destructive" size="sm" onClick={() => onDelete(entry.id)}>
-              删除
-            </Button>
-          )}
+          {renderDeleteAction()}
         </div>
       </div>
     </div>

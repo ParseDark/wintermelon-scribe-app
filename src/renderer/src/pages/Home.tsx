@@ -3,9 +3,10 @@ import { ArrowRight, Cpu, Mic, RefreshCw, Sparkles, Zap } from 'lucide-react'
 import { formatHotkey } from '../../../shared/hotkey'
 import type { AppConfig, HistoryEntry, TinyAsrStatus } from '../../../shared/ipc'
 import type { View } from '../components/NavTabs'
-import { Card, CardHeader, CardTitle, CardDescription } from '../components/ui/card'
+import { Card } from '../components/ui/card'
 import { Button } from '../components/ui/button'
 import { Separator } from '../components/ui/separator'
+import { RestartBanner } from '../components/RestartBanner'
 import { TranscriptRow } from '../components/TranscriptRow'
 
 function statusMeta(status: TinyAsrStatus | null): {
@@ -47,21 +48,33 @@ export function Home({
   const [asrStatus, setAsrStatus] = useState<TinyAsrStatus | null>(null)
 
   const refreshAsrStatus = useCallback((): void => {
-    void window.scribeBridge.getTinyAsrStatus().then(setAsrStatus)
+    window.scribeBridge
+      .getTinyAsrStatus()
+      .then(setAsrStatus)
+      .catch((err) => console.error('获取引擎状态失败:', err))
   }, [])
 
   useEffect(() => {
     function refresh(): void {
-      window.scribeBridge.listHistory().then((entries) => setRecent(entries.slice(0, 3)))
+      window.scribeBridge
+        .listHistory()
+        .then((entries) => setRecent(entries.slice(0, 3)))
+        .catch((err) => console.error('获取最近记录失败:', err))
     }
     refresh()
     refreshAsrStatus()
 
     const poll = setInterval(() => {
-      void window.scribeBridge.getTinyAsrStatus().then((next) => {
-        setAsrStatus(next)
-        if (next.state !== 'starting') clearInterval(poll)
-      })
+      window.scribeBridge
+        .getTinyAsrStatus()
+        .then((next) => {
+          setAsrStatus(next)
+          if (next.state !== 'starting') clearInterval(poll)
+        })
+        .catch((err) => {
+          console.error('轮询引擎状态失败:', err)
+          clearInterval(poll)
+        })
     }, 500)
 
     const offResult = window.scribeBridge.onPipelineResult(() => {
@@ -83,26 +96,16 @@ export function Home({
   const hotkeyLabel = formatHotkey(config.hotkey)
 
   async function handleCopy(text: string): Promise<void> {
-    await navigator.clipboard.writeText(text)
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch (err) {
+      console.error('复制失败:', err)
+    }
   }
 
   return (
     <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
-      {needsRestart && (
-        <Card className="border-primary/30 bg-primary/10">
-          <CardHeader>
-            <div>
-              <CardTitle className="text-[14px]">需要重启后热键才生效</CardTitle>
-              <CardDescription>
-                辅助功能权限是本次运行期间才授予的，重启应用后键盘监听才会接管。
-              </CardDescription>
-            </div>
-            <Button size="sm" onClick={() => window.scribeBridge.relaunchApp()}>
-              立即重启
-            </Button>
-          </CardHeader>
-        </Card>
-      )}
+      {needsRestart && <RestartBanner />}
 
       {/* Hero 状态卡片 */}
       <Card className="relative overflow-hidden">
@@ -115,9 +118,11 @@ export function Home({
             <div className="relative flex size-11 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
               <Mic className="size-5" />
               <span className="absolute -right-0.5 -bottom-0.5 flex size-3">
-                <span
-                  className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-55 ${asr.dotClass}`}
-                />
+                {asrStatus?.state === 'starting' && (
+                  <span
+                    className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-55 ${asr.dotClass}`}
+                  />
+                )}
                 <span
                   className={`relative inline-flex size-3 rounded-full ring-2 ring-card ${asr.dotClass}`}
                 />
