@@ -1,0 +1,208 @@
+name: Build & Release macOS (Tauri 2)
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional release tag to upload artifacts to (e.g. v0.2.4)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: macOS (${{ matrix.arch }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            target: aarch64-apple-darwin
+          - arch: x64
+            target: x86_64-apple-darwin
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install Rust toolchain (1.90.0)
+        uses: dtolnay/rust-toolchain@1.90.0
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo registry & build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Download TinyASR models
+        run: |
+          mkdir -p vendor/tinyasr/models
+          BASE_URL="https://raw.githubusercontent.com/dkaraush/tinyasr/main/models"
+          for name in zh.tzf silero_vad.onnx; do
+            echo "Downloading ${name}.gz..."
+            curl -fSL --retry 3 --retry-delay 2 "${BASE_URL}/${name}.gz" | gzip -dc > "vendor/tinyasr/models/${name}"
+          done
+          ls -lh vendor/tinyasr/models/
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build Tauri app (.app)
+        run: |
+          pnpm exec tauri build \
+            --target ${{ matrix.target }} \
+            --bundles app \
+            --ignore-version-mismatches \
+            --no-sign
+
+      - name: Ad-hoc sign macOS app bundle
+        shell: bash
+        run: |
+          APP_PATH="src-tauri/target/${{ matrix.target }}/release/bundle/macos/飞鸟速记.app"
+          codesign --force --deep --sign - "$APP_PATH"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+
+      - name: Create compressed DMG with hdiutil
+        id: dmg
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          APP_PATH="src-tauri/target/${{ matrix.target }}/release/bundle/macos/飞鸟速记.app"
+          DMG_NAME="飞鸟速记_${VERSION}_${{ matrix.arch }}.dmg"
+          DMG_PATH="dist-release/${DMG_NAME}"
+          mkdir -p dist-release
+          hdiutil create \
+            -volname "飞鸟速记" \
+            -srcfolder "$APP_PATH" \
+            -ov \
+            -format UDZO \
+            "$DMG_PATH"
+          ls -lh "$DMG_PATH"
+          echo "dmg_path=${DMG_PATH}" >> "$GITHUB_OUTPUT"
+
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            RELEASE_TAG="${{ github.ref_name }}"
+          elif [[ -n "${{ github.event.inputs.tag }}" ]]; then
+            RELEASE_TAG="${{ github.event.inputs.tag }}"
+          else
+            SHORT_SHA=$(git rev-parse --short HEAD)
+            RELEASE_TAG="v${VERSION}-${SHORT_SHA}"
+          fi
+          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wintermelon-scribe-${{ matrix.arch }}
+          path: ${{ steps.dmg.outputs.dmg_path }}
+
+      - name: Upload DMG to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.dmg.outputs.release_tag }}
+          files: ${{ steps.dmg.outputs.dmg_path }}
+          generate_release_notes: true
+
+  build-windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install Rust toolchain (1.90.0)
+        uses: dtolnay/rust-toolchain@1.90.0
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo registry & build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Download TinyASR models
+        shell: bash
+        run: |
+          mkdir -p vendor/tinyasr/models
+          BASE_URL="https://raw.githubusercontent.com/dkaraush/tinyasr/main/models"
+          for name in zh.tzf silero_vad.onnx; do
+            echo "Downloading ${name}.gz..."
+            curl -fSL --retry 3 --retry-delay 2 "${BASE_URL}/${name}.gz" | gzip -dc > "vendor/tinyasr/models/${name}"
+          done
+          ls -lh vendor/tinyasr/models/
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build Tauri app (NSIS + MSI)
+        shell: bash
+        run: |
+          pnpm exec tauri build \
+            --target x86_64-pc-windows-msvc \
+            --bundles nsis,msi \
+            --ignore-version-mismatches
+
+      - name: Collect Windows installers & release tag
+        id: pkg
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist-release
+          cp src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe dist-release/
+          cp src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi dist-release/
+          ls -lh dist-release/
+
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            RELEASE_TAG="${{ github.ref_name }}"
+          elif [[ -n "${{ github.event.inputs.tag }}" ]]; then
+            RELEASE_TAG="${{ github.event.inputs.tag }}"
+          else
+            SHORT_SHA=$(git rev-parse --short HEAD)
+            RELEASE_TAG="v${VERSION}-${SHORT_SHA}"
+          fi
+          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wintermelon-scribe-windows-x64
+          path: dist-release/*
+
+      - name: Upload Windows installers to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.pkg.outputs.release_tag }}
+          files: dist-release/*
+          generate_release_notes: true

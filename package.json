@@ -1,0 +1,42 @@
+{
+  "name": "wintermelon-scribe-app",
+  "productName": "飞鸟速记",
+  "private": true,
+  "version": "0.2.4",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config vite.tauri.config.ts",
+    "build": "tsc -b && vite build --config vite.tauri.config.ts",
+    "lint": "oxlint",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "release:upload": "node scripts/upload-release-to-r2.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0"
+  },
+  "devDependencies": {
+    "@radix-ui/react-label": "^2.1.15",
+    "@radix-ui/react-select": "^2.3.7",
+    "@radix-ui/react-separator": "^1.1.15",
+    "@radix-ui/react-slot": "^1.3.3",
+    "@radix-ui/react-switch": "^1.3.7",
+    "@radix-ui/react-tabs": "^1.1.21",
+    "@tailwindcss/vite": "4",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^24.13.2",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.7.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.27.0",
+    "oxlint": "^1.71.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "tailwind-merge": "^3.6.0",
+    "tailwindcss": "4",
+    "typescript": "~6.0.2",
+    "vite": "^7.3.6"
+  }
+}

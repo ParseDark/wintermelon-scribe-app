@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>caption preview</title>
+    <style>
+      /* html 上加背景，避免被 Tailwind preflight 对 body 的重置盖掉 */
+      html body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(135deg, #1d2b4a, #4a2b3f 55%, #123 100%) fixed;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 28px 0;
+        font-family: -apple-system, sans-serif;
+      }
+      .stage {
+        width: 460px;
+        height: 88px;
+        position: relative;
+      }
+      /* 真实浮窗里 .caption-root 是 100vw/100vh 独占整个窗口；预览页把它收进格子里 */
+      .stage .caption-root {
+        width: 100%;
+        height: 100%;
+      }
+      .tag {
+        color: rgba(255, 255, 255, 0.55);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/caption/preview.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>飞鸟速记 — Settings</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../shared/shadcn-tokens.css" />
+<style>
+  html, body { height: 100%; margin: 0; }
+</style>
+</head>
+<body class="h-full">
+<div class="mx-auto flex h-full max-w-[720px] flex-col">
+
+  <header class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background/85 px-6 py-3.5 backdrop-blur-xl">
+    <div class="flex items-center gap-2">
+      <div class="flex size-6 items-center justify-center rounded-md bg-primary text-[13px]">🍉</div>
+      <div class="text-[14px] font-semibold tracking-tight">飞鸟速记</div>
+    </div>
+    <div data-slot="tabs-list" class="inline-flex h-8 items-center rounded-lg bg-muted p-1 text-muted-foreground">
+      <div data-slot="tabs-trigger" class="inline-flex h-6 items-center justify-center rounded-md px-3 text-[12px] font-medium">主页</div>
+      <div data-slot="tabs-trigger" class="inline-flex h-6 items-center justify-center rounded-md px-3 text-[12px] font-medium">历史</div>
+      <div data-slot="tabs-trigger" data-state="active" class="inline-flex h-6 items-center justify-center rounded-md bg-card px-3 text-[12px] font-medium text-foreground shadow-sm">设置</div>
+    </div>
+  </header>
+
+  <!-- Category switcher as a horizontal wide Tabs bar instead of a left rail -->
+  <div class="px-6 pt-5">
+    <div data-slot="tabs-list" class="flex w-full items-center gap-1 overflow-x-auto rounded-xl bg-muted p-1.5">
+      <div data-slot="tabs-trigger" data-state="active" class="flex shrink-0 items-center gap-1.5 rounded-lg bg-card px-3.5 py-2 text-[12.5px] font-semibold text-foreground shadow-sm"><span>🎙️</span>实时转录</div>
+      <div data-slot="tabs-trigger" class="flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-medium text-muted-foreground"><span>📦</span>备用转录</div>
+      <div data-slot="tabs-trigger" class="flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-medium text-muted-foreground"><span>🤖</span>AI 润色</div>
+      <div data-slot="tabs-trigger" class="flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-medium text-muted-foreground"><span>⌨️</span>快捷键</div>
+      <div data-slot="tabs-trigger" class="flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-medium text-muted-foreground"><span>🔔</span>通知</div>
+      <div data-slot="tabs-trigger" class="flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-medium text-muted-foreground"><span>ℹ️</span>关于</div>
+    </div>
+  </div>
+
+  <div class="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
+    <div class="flex items-baseline justify-between">
+      <div class="text-[17px] font-bold tracking-tight">实时转录</div>
+      <button data-slot="button" class="inline-flex h-7 items-center rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground shadow-xs">保存</button>
+    </div>
+
+    <!-- Wide landscape card: header row spans full width with switch on the far right -->
+    <div data-slot="card" class="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+      <div data-slot="card-header" class="flex items-center justify-between gap-4 px-7 py-4">
+        <div>
+          <div data-slot="card-title" class="text-[14px] font-semibold">启用实时转录</div>
+          <div data-slot="card-description" class="mt-0.5 max-w-[420px] text-[11.5px] text-muted-foreground">边说边出字，松开热键即可粘贴。这是默认使用的转录方式。</div>
+        </div>
+        <button data-slot="switch" data-state="checked" role="switch" aria-checked="true" class="peer inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-primary p-0.5 shadow-xs transition-colors">
+          <span data-slot="switch-thumb" class="block size-4 translate-x-4 rounded-full bg-background shadow-sm transition-transform"></span>
+        </button>
+      </div>
+      <div data-slot="separator" class="h-px bg-border"></div>
+      <!-- two fields side by side in the wide card instead of stacked -->
+      <div data-slot="card-content" class="grid grid-cols-2 gap-5 px-7 py-5">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[11.5px] font-medium text-muted-foreground">DashScope API Key</label>
+          <input data-slot="input" value="sk-your-api-key" class="h-9 rounded-md border border-input bg-input px-3 font-mono text-[12.5px] text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[11.5px] font-medium text-muted-foreground">模型（默认 paraformer-realtime-v2）</label>
+          <input data-slot="input" value="paraformer-realtime-v2" class="h-9 rounded-md border border-input bg-input px-3 font-mono text-[12.5px] text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
+        </div>
+      </div>
+    </div>
+
+    <div data-slot="card" class="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+      <div data-slot="card-header" class="flex items-center justify-between gap-4 px-7 py-4">
+        <div>
+          <div data-slot="card-title" class="text-[14px] font-semibold">备用转录</div>
+          <div data-slot="card-description" class="mt-0.5 max-w-[440px] text-[11.5px] text-muted-foreground">仅在实时转录不可用或失败时启用，整段录音上传后一次性转写。</div>
+        </div>
+        <div data-slot="tabs-list" class="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-muted p-1">
+          <div data-slot="tabs-trigger" data-state="active" class="rounded-sm bg-card px-3 py-1.5 text-[12px] font-semibold shadow-sm">SiliconFlow</div>
+          <div data-slot="tabs-trigger" class="rounded-sm px-3 py-1.5 text-[12px] font-semibold text-muted-foreground">Groq</div>
+        </div>
+      </div>
+      <div data-slot="separator" class="h-px bg-border"></div>
+      <div data-slot="card-content" class="flex items-end gap-4 px-7 py-5">
+        <div class="flex flex-1 flex-col gap-1.5">
+          <label class="text-[11.5px] font-medium text-muted-foreground">SiliconFlow API Key</label>
+          <input data-slot="input" value="sk-your-siliconflow-api-key" class="h-9 rounded-md border border-input bg-input px-3 font-mono text-[12.5px] text-foreground shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
+        </div>
+        <button data-slot="button" data-variant="outline" class="inline-flex h-9 items-center rounded-md border border-input bg-card px-3.5 text-[12px] font-semibold shadow-xs">测试</button>
+      </div>
+    </div>
+
+    <!-- AI 润色 preview row, collapsed state, still a wide card -->
+    <div data-slot="card" class="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-7 py-4 shadow-lg">
+      <div>
+        <div data-slot="card-title" class="text-[14px] font-semibold">AI 润色</div>
+        <div data-slot="card-description" class="mt-0.5 text-[11.5px] text-muted-foreground">转写完成后交给大模型整理，再粘贴</div>
+      </div>
+      <button data-slot="switch" data-state="checked" role="switch" aria-checked="true" class="peer inline-flex h-5 w-9 shrink-0 items-center rounded-full bg-primary p-0.5 shadow-xs transition-colors">
+        <span data-slot="switch-thumb" class="block size-4 translate-x-4 rounded-full bg-background shadow-sm transition-transform"></span>
+      </button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

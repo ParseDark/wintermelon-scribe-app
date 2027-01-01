@@ -1,0 +1,154 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.55);
+  --radius-md: calc(var(--radius) * 0.78);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.25);
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
+}
+
+:root {
+  --radius: 0.875rem;
+  --background: oklch(0.978 0.004 260);
+  --foreground: oklch(0.16 0.015 260);
+  --card: oklch(1 0 0 / 88%);
+  --card-foreground: oklch(0.16 0.015 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.16 0.015 260);
+  --primary: oklch(0.56 0.21 264);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.945 0.01 260);
+  --secondary-foreground: oklch(0.24 0.02 260);
+  --muted: oklch(0.948 0.008 260);
+  --muted-foreground: oklch(0.5 0.018 260);
+  --accent: oklch(0.935 0.025 264);
+  --accent-foreground: oklch(0.32 0.12 264);
+  --destructive: oklch(0.58 0.22 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.62 0.16 160);
+  --success-foreground: oklch(0.99 0 0);
+  --warning: oklch(0.72 0.17 70);
+  --border: oklch(0.2 0.02 260 / 9%);
+  --input: oklch(0.2 0.02 260 / 11%);
+  --ring: oklch(0.56 0.21 264 / 45%);
+  --ambient-a: oklch(0.72 0.15 264 / 11%);
+  --ambient-b: oklch(0.78 0.14 175 / 10%);
+}
+
+@layer base {
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: oklch(0.13 0.012 265);
+      --foreground: oklch(0.96 0.005 260);
+      --card: oklch(0.185 0.014 265 / 80%);
+      --card-foreground: oklch(0.96 0.005 260);
+      --popover: oklch(0.19 0.014 265);
+      --popover-foreground: oklch(0.96 0.005 260);
+      --primary: oklch(0.68 0.19 266);
+      --primary-foreground: oklch(0.13 0.015 265);
+      --secondary: oklch(0.24 0.016 265);
+      --secondary-foreground: oklch(0.93 0.008 260);
+      --muted: oklch(0.235 0.015 265);
+      --muted-foreground: oklch(0.66 0.018 260);
+      --accent: oklch(0.27 0.045 266);
+      --accent-foreground: oklch(0.84 0.1 266);
+      --destructive: oklch(0.68 0.19 24);
+      --destructive-foreground: oklch(0.99 0 0);
+      --success: oklch(0.72 0.16 162);
+      --success-foreground: oklch(0.13 0.015 265);
+      --warning: oklch(0.82 0.16 78);
+      --border: oklch(1 0 0 / 9%);
+      --input: oklch(1 0 0 / 12%);
+      --ring: oklch(0.68 0.19 266 / 50%);
+      --ambient-a: oklch(0.55 0.2 268 / 16%);
+      --ambient-b: oklch(0.62 0.16 180 / 12%);
+    }
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-background);
+    background-image:
+      radial-gradient(640px 280px at 14% -8%, var(--ambient-a), transparent 70%),
+      radial-gradient(560px 260px at 88% -6%, var(--ambient-b), transparent 72%);
+    background-attachment: fixed;
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+  }
+}
+
+.kbd-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.55rem;
+  padding: 0 0.45rem;
+  border-radius: 0.45rem;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  box-shadow:
+    0 1px 0 var(--color-border),
+    0 2px 4px rgba(0, 0, 0, 0.06);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+/* 精细滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: oklch(0.55 0 0 / 22%);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.55 0 0 / 38%);
+}

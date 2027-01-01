@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <!-- Required for ad-hoc signed builds: without this, hardened runtime's
+         library validation can refuse to load uiohook-napi's .node binary.
+
+         Do NOT add com.apple.security.device.* / com.apple.security.app-sandbox
+         here. Those are App Sandbox entitlements; enabling the sandbox breaks
+         V8's address-space reservation and the app dies at startup with
+         "Fatal process out of memory: Failed to reserve virtual memory for
+         CodeRange". Microphone access comes from NSMicrophoneUsageDescription
+         in Info.plist, which electron-builder already generates. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+  </dict>
+</plist>

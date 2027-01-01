@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>飞鸟速记 — Onboarding</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="../shared/shadcn-tokens.css" />
+<style>
+  html, body { height: 100%; margin: 0; }
+</style>
+</head>
+<body class="h-full">
+<div class="mx-auto flex max-w-[640px] flex-col gap-8 px-5 py-10">
+
+  <!-- Step 1: Welcome -->
+  <div class="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">步骤 1 / 4 · 欢迎</div>
+  <div data-slot="card" class="flex flex-col items-center gap-4 rounded-xl border border-border bg-card px-7 py-8 text-center shadow-lg">
+    <div class="flex gap-1.5">
+      <span class="h-1.5 w-4 rounded-full bg-primary"></span>
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+    </div>
+    <div class="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-[26px]">🍉</div>
+    <div data-slot="card-title" class="text-balance text-[19px] font-bold tracking-tight">飞鸟速记</div>
+    <div data-slot="card-description" class="max-w-[380px] text-[13px] leading-relaxed text-muted-foreground">按住快捷键说话，松开后自动识别并粘贴到光标处。全程本地触发，无需切换窗口。</div>
+    <div class="flex items-center gap-2 rounded-xl bg-muted px-5 py-3.5 font-mono text-[15px] font-semibold">
+      <span>按住</span>
+      <span class="rounded-md bg-card px-2 py-0.5 shadow-xs">⌃ + /</span>
+      <span class="font-sans text-[12px] font-normal text-muted-foreground">→</span>
+      <span>说话</span>
+      <span class="font-sans text-[12px] font-normal text-muted-foreground">→</span>
+      <span>松开自动粘贴</span>
+    </div>
+    <button data-slot="button" data-variant="default" class="mt-1 inline-flex h-9 w-full max-w-[380px] items-center justify-center rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-xs">开始设置（1 分钟）</button>
+  </div>
+
+  <!-- Step 2: Permissions -->
+  <div class="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">步骤 2 / 4 · 系统权限</div>
+  <div data-slot="card" class="flex flex-col items-center gap-4 rounded-xl border border-border bg-card px-7 py-8 text-center shadow-lg">
+    <div class="flex gap-1.5">
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+      <span class="h-1.5 w-4 rounded-full bg-primary"></span>
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+    </div>
+    <div class="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-[26px]">🔐</div>
+    <div data-slot="card-title" class="text-[19px] font-bold tracking-tight">授予两项权限</div>
+    <div data-slot="card-description" class="max-w-[380px] text-[13px] leading-relaxed text-muted-foreground">用于录音和把识别结果粘贴到你正在使用的应用中。</div>
+
+    <div class="flex w-full max-w-[380px] flex-col gap-2 text-left">
+      <div data-slot="card" class="flex items-center justify-between rounded-lg bg-muted px-3.5 py-2.5">
+        <div>
+          <div class="text-[12.5px] font-semibold">麦克风</div>
+          <div class="text-[10.5px] text-muted-foreground">录制你按住热键时说的话</div>
+        </div>
+        <span data-slot="badge" class="inline-flex items-center rounded-full bg-success/15 px-2.5 py-1 text-[11px] font-semibold text-success">已授权</span>
+      </div>
+      <div data-slot="card" class="flex items-center justify-between rounded-lg bg-muted px-3.5 py-2.5">
+        <div>
+          <div class="text-[12.5px] font-semibold">辅助功能</div>
+          <div class="text-[10.5px] text-muted-foreground">用于把文字自动粘贴到光标处</div>
+        </div>
+        <button data-slot="button" class="inline-flex h-6 items-center rounded-md bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground">去授权</button>
+      </div>
+    </div>
+
+    <div class="mt-1 flex w-full max-w-[380px] gap-2">
+      <button data-slot="button" data-variant="secondary" class="inline-flex h-9 flex-1 items-center justify-center rounded-md bg-muted px-4 text-[13px] font-semibold">上一步</button>
+      <button data-slot="button" class="inline-flex h-9 flex-1 items-center justify-center rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-xs">下一步</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Engine + key -->
+  <div class="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">步骤 3 / 4 · 配置识别引擎</div>
+  <div data-slot="card" class="flex flex-col items-center gap-4 rounded-xl border border-border bg-card px-7 py-8 text-center shadow-lg">
+    <div class="flex gap-1.5">
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+      <span class="h-1.5 w-4 rounded-full bg-primary"></span>
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+    </div>
+    <div class="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-[26px]">🎙️</div>
+    <div data-slot="card-title" class="text-[19px] font-bold tracking-tight">选一个实时识别引擎</div>
+    <div data-slot="card-description" class="max-w-[380px] text-[13px] leading-relaxed text-muted-foreground">之后随时可以在设置中更换。没有 API Key 也能跳过，稍后由备用引擎兜底。</div>
+
+    <div class="flex w-full max-w-[420px] flex-col gap-2 text-left">
+      <div data-slot="card" class="flex items-center justify-between rounded-xl border-2 border-primary bg-primary/5 px-3.5 py-3">
+        <div>
+          <div class="text-[12.5px] font-semibold">阿里云 Paraformer</div>
+          <div class="text-[10.5px] text-muted-foreground">中文场景延迟更低，推荐</div>
+        </div>
+        <span class="flex size-4 items-center justify-center rounded-full border-[5px] border-primary bg-card"></span>
+      </div>
+      <div data-slot="card" class="flex items-center justify-between rounded-xl border-2 border-border bg-card px-3.5 py-3">
+        <div>
+          <div class="text-[12.5px] font-semibold">SiliconFlow（仅整段转录）</div>
+          <div class="text-[10.5px] text-muted-foreground">免费额度，无实时字幕</div>
+        </div>
+        <span class="size-4 rounded-full border-2 border-border"></span>
+      </div>
+    </div>
+
+    <div class="flex w-full max-w-[380px] gap-2">
+      <input data-slot="input" placeholder="sk-... 粘贴 DashScope API Key" class="h-9 flex-1 rounded-md border border-input bg-input px-3 font-mono text-[12.5px] text-foreground shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50" />
+      <button data-slot="button" data-variant="outline" class="inline-flex h-9 items-center rounded-md border border-input bg-card px-3.5 text-[12px] font-semibold shadow-xs">测试</button>
+    </div>
+    <div class="flex items-center gap-1 text-[11px] font-semibold text-success">✓ 密钥有效，已连接</div>
+
+    <div class="flex w-full max-w-[380px] gap-2">
+      <button data-slot="button" data-variant="secondary" class="inline-flex h-9 flex-1 items-center justify-center rounded-md bg-muted px-4 text-[13px] font-semibold">上一步</button>
+      <button data-slot="button" class="inline-flex h-9 flex-1 items-center justify-center rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-xs">下一步</button>
+    </div>
+    <button data-slot="button" data-variant="link" class="text-[11.5px] font-medium text-muted-foreground">暂时跳过，稍后在设置中配置</button>
+  </div>
+
+  <!-- Step 4: Done -->
+  <div class="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">步骤 4 / 4 · 完成</div>
+  <div data-slot="card" class="flex flex-col items-center gap-4 rounded-xl border border-border bg-card px-7 py-8 text-center shadow-lg">
+    <div class="flex gap-1.5">
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+      <span class="h-1.5 w-1.5 rounded-full bg-border"></span>
+      <span class="h-1.5 w-4 rounded-full bg-primary"></span>
+    </div>
+    <div class="text-[34px]">✅</div>
+    <div data-slot="card-title" class="text-[19px] font-bold tracking-tight">设置完成，试试看</div>
+    <div data-slot="card-description" class="max-w-[380px] text-[13px] leading-relaxed text-muted-foreground">在任意输入框中按住 ⌃ + /，说一句话，松开即可看到粘贴结果。</div>
+    <button data-slot="button" class="inline-flex h-9 w-full max-w-[380px] items-center justify-center rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-xs">进入飞鸟速记</button>
+  </div>
+
+</div>
+</body>
+</html>

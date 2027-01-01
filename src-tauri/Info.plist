@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>飞鸟速记需要访问麦克风以录制语音并完成本地离线识别。</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>飞鸟速记需要控制 System Events 以将识别文本自动粘贴到当前光标位置。</string>
+</dict>
+</plist>
