@@ -41,6 +41,9 @@ impl HistoryStore {
         final_text: String,
         llm_applied: bool,
         paste_success: bool,
+        record_time: f64,
+        inference_time: f64,
+        llm_time: f64,
     ) {
         self.push(HistoryEntry {
             id: Uuid::new_v4().to_string(),
@@ -52,6 +55,9 @@ impl HistoryStore {
             paste_success,
             success: true,
             error_message: None,
+            record_time: Some(record_time),
+            inference_time: Some(inference_time),
+            llm_time: (llm_time > 0.0).then_some(llm_time),
         });
     }
 
@@ -66,6 +72,9 @@ impl HistoryStore {
             paste_success: false,
             success: false,
             error_message: Some(message),
+            record_time: None,
+            inference_time: None,
+            llm_time: None,
         });
     }
 

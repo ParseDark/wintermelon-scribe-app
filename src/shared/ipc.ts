@@ -75,6 +75,9 @@ export interface HistoryEntry {
   pasteSuccess: boolean
   success: boolean
   errorMessage?: string
+  recordTime?: number
+  inferenceTime?: number
+  llmTime?: number
 }
 
 export type LlmModelsResult = { ok: true; models: string[] } | { ok: false; message: string }

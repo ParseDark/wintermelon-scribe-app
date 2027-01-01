@@ -154,6 +154,12 @@ pub struct HistoryEntry {
     pub success: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error_message: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record_time: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inference_time: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub llm_time: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize)]

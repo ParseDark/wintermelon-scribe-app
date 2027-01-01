@@ -22,6 +22,50 @@ function formatTime(timestamp: number, locale: Locale): string {
   return `${date.getMonth() + 1}/${date.getDate()} ${time}`
 }
 
+function formatDuration(sec: number): string {
+  if (sec < 1) return `${Math.round(sec * 1000)}ms`
+  return `${sec.toFixed(1)}s`
+}
+
+function formatMetrics(
+  entry: HistoryEntry,
+  variant: 'compact' | 'full',
+  t: (zh: string, en: string) => string,
+): string | null {
+  const infer = entry.inferenceTime
+  if (infer == null || !Number.isFinite(infer) || infer <= 0) return null
+
+  const audio = entry.recordTime
+  const hasAudio = audio != null && Number.isFinite(audio) && audio > 0
+  const rtfx = hasAudio ? audio / infer : null
+
+  if (variant === 'compact') {
+    const parts = [formatDuration(infer)]
+    if (rtfx != null && Number.isFinite(rtfx)) parts.push(`${rtfx.toFixed(1)}x`)
+    return parts.join(' · ')
+  }
+
+  const parts: string[] = []
+  if (hasAudio) {
+    parts.push(t(`音频 ${formatDuration(audio)}`, `${formatDuration(audio)} audio`))
+  }
+  const inferLabel =
+    rtfx != null && Number.isFinite(rtfx)
+      ? t(
+          `转写 ${formatDuration(infer)} (${rtfx.toFixed(1)}x)`,
+          `${formatDuration(infer)} ASR (${rtfx.toFixed(1)}x)`,
+        )
+      : t(`转写 ${formatDuration(infer)}`, `${formatDuration(infer)} ASR`)
+  parts.push(inferLabel)
+
+  const llm = entry.llmTime
+  if (entry.llmApplied && llm != null && Number.isFinite(llm) && llm > 0) {
+    parts.push(t(`润色 ${formatDuration(llm)}`, `${formatDuration(llm)} polish`))
+  }
+
+  return parts.join(' · ')
+}
+
 interface TranscriptRowProps {
   entry: HistoryEntry
   variant: 'compact' | 'full'
@@ -120,8 +164,10 @@ export function TranscriptRow({
     )
   }
 
+  const metricsLabel = formatMetrics(entry, variant, t)
+
   const badges = (
-    <div className="flex shrink-0 gap-1.5">
+    <div className="flex shrink-0 items-center gap-1.5">
       {entry.provider && entry.provider !== 'tinyasr' && (
         <Badge variant="secondary">{providerLabel(entry.provider)}</Badge>
       )}
@@ -136,6 +182,14 @@ export function TranscriptRow({
           {formatTime(entry.timestamp, locale)}
         </span>
         <p className="flex-1 truncate text-[13px] text-card-foreground">{entry.finalText}</p>
+        {metricsLabel && (
+          <span
+            className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground"
+            title={formatMetrics(entry, 'full', t) ?? undefined}
+          >
+            {metricsLabel}
+          </span>
+        )}
         {badges}
         {onCopy && (
           <Button variant="ghost" size="sm" onClick={() => onCopy(entry.finalText)}>
@@ -149,9 +203,17 @@ export function TranscriptRow({
   return (
     <div className="group flex flex-col gap-2 px-6 py-3.5">
       <div className="flex items-center justify-between gap-3">
-        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-          {formatTime(entry.timestamp, locale)}
-        </span>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+          <span>{formatTime(entry.timestamp, locale)}</span>
+          {metricsLabel && (
+            <>
+              <span aria-hidden="true" className="opacity-40">
+                |
+              </span>
+              <span>{metricsLabel}</span>
+            </>
+          )}
+        </div>
         {badges}
       </div>
       <p className="text-[13px] leading-relaxed text-card-foreground">{entry.finalText}</p>

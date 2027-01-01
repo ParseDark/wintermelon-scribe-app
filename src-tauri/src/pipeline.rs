@@ -312,6 +312,9 @@ impl PipelineController {
                 final_text.clone(),
                 llm_applied,
                 paste_success,
+                record_time,
+                inference_time,
+                llm_time,
             );
 
             let _ = app.emit(
