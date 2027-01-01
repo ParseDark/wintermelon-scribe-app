@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import type { HistoryEntry } from '../../../shared/ipc'
+import { useI18n, type Locale } from '../lib/i18n'
 import { Card } from '../components/ui/card'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
@@ -9,27 +10,29 @@ import { TranscriptRow } from '../components/TranscriptRow'
 
 type Filter = 'all' | 'polished' | 'raw-only' | 'failed'
 
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: 'all', label: '全部' },
-  { value: 'polished', label: '已润色' },
-  { value: 'raw-only', label: '仅原文' },
-  { value: 'failed', label: '失败' },
-]
-
-function dayLabel(timestamp: number): string {
+function dayLabel(timestamp: number, locale: Locale): string {
   const date = new Date(timestamp)
   const now = new Date()
-  if (date.toDateString() === now.toDateString()) return '今天'
+  if (date.toDateString() === now.toDateString()) return locale === 'zh' ? '今天' : 'Today'
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
-  if (date.toDateString() === yesterday.toDateString()) return '昨天'
-  return date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })
+  if (date.toDateString() === yesterday.toDateString()) {
+    return locale === 'zh' ? '昨天' : 'Yesterday'
+  }
+  return date.toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
 }
 
-function groupByDay(entries: HistoryEntry[]): { label: string; entries: HistoryEntry[] }[] {
+function groupByDay(
+  entries: HistoryEntry[],
+  locale: Locale,
+): { label: string; entries: HistoryEntry[] }[] {
   const groups = new Map<string, HistoryEntry[]>()
   for (const entry of entries) {
-    const label = dayLabel(entry.timestamp)
+    const label = dayLabel(entry.timestamp, locale)
     const list = groups.get(label) ?? []
     list.push(entry)
     groups.set(label, list)
@@ -38,10 +41,18 @@ function groupByDay(entries: HistoryEntry[]): { label: string; entries: HistoryE
 }
 
 export function History(): React.JSX.Element {
+  const { locale, t } = useI18n()
   const [entries, setEntries] = useState<HistoryEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+
+  const filters: { value: Filter; label: string }[] = [
+    { value: 'all', label: t('全部', 'All') },
+    { value: 'polished', label: t('已润色', 'Polished') },
+    { value: 'raw-only', label: t('仅原文', 'Raw Only') },
+    { value: 'failed', label: t('失败', 'Failed') },
+  ]
 
   function refresh(): void {
     window.scribeBridge
@@ -87,7 +98,7 @@ export function History(): React.JSX.Element {
     })
   }, [entries, search, filter])
 
-  const groups = useMemo(() => groupByDay(filtered), [filtered])
+  const groups = useMemo(() => groupByDay(filtered, locale), [filtered, locale])
 
   async function handleCopy(text: string): Promise<void> {
     try {
@@ -118,15 +129,17 @@ export function History(): React.JSX.Element {
     const lines = [...filtered]
       .sort((a, b) => a.timestamp - b.timestamp)
       .map((entry) => {
-        const time = new Date(entry.timestamp).toLocaleString('zh-CN')
-        const text = entry.success ? entry.finalText : `[转录失败] ${entry.errorMessage ?? ''}`
+        const time = new Date(entry.timestamp).toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US')
+        const text = entry.success
+          ? entry.finalText
+          : `[${t('转录失败', 'Failed')}] ${entry.errorMessage ?? ''}`
         return `[${time}] ${text}`
       })
     const blob = new Blob([lines.join('\n\n')], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `飞鸟速记-历史记录-${new Date().toISOString().slice(0, 10)}.txt`
+    link.download = `${t('飞鸟速记-历史记录', 'feiniao-scribe-history')}-${new Date().toISOString().slice(0, 10)}.txt`
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -141,16 +154,22 @@ export function History(): React.JSX.Element {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="搜索转写内容..."
+                placeholder={t('搜索转写内容...', 'Search transcripts...')}
                 className="h-8 pr-3 pl-8 text-[12.5px]"
               />
             </div>
-            <Button variant="outline" size="sm" className="h-8" disabled={filtered.length === 0} onClick={handleExport}>
-              导出
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8"
+              disabled={filtered.length === 0}
+              onClick={handleExport}
+            >
+              {t('导出', 'Export')}
             </Button>
           </div>
           <div className="flex gap-1.5 overflow-x-auto">
-            {FILTERS.map((item) => {
+            {filters.map((item) => {
               const active = filter === item.value
               return (
                 <button
@@ -176,19 +195,19 @@ export function History(): React.JSX.Element {
         {loading ? (
           <Card>
             <div className="px-7 py-8 text-center text-[12.5px] text-muted-foreground">
-              加载中...
+              {t('加载中...', 'Loading...')}
             </div>
           </Card>
         ) : entries.length === 0 ? (
           <Card>
             <div className="px-7 py-8 text-center text-[12.5px] text-muted-foreground">
-              还没有转写记录
+              {t('还没有转写记录', 'No transcripts yet')}
             </div>
           </Card>
         ) : groups.length === 0 ? (
           <Card>
             <div className="px-7 py-8 text-center text-[12.5px] text-muted-foreground">
-              没有找到匹配的记录
+              {t('没有找到匹配的记录', 'No matching records')}
             </div>
           </Card>
         ) : (
@@ -215,7 +234,7 @@ export function History(): React.JSX.Element {
           ))
         )}
         <p className="pb-2 text-center text-[11px] text-muted-foreground">
-          仅显示最近 30 天记录 · 数据保存在本地
+          {t('仅显示最近 30 天记录 · 数据保存在本地', 'Last 30 days · Stored locally')}
         </p>
       </div>
     </div>

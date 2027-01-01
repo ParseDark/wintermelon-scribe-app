@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Accessibility, Mic } from 'lucide-react'
 import { formatHotkey } from '../../../shared/hotkey'
 import type { AppConfig, PermissionsStatus } from '../../../shared/ipc'
+import { useI18n } from '../lib/i18n'
 import { Card, CardTitle, CardDescription } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -15,6 +16,7 @@ export function Onboarding({
   config: AppConfig
   onComplete: (next: AppConfig) => void
 }): React.JSX.Element {
+  const { locale, setLocale, t } = useI18n()
   const [permissions, setPermissions] = useState<PermissionsStatus | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const hotkeyLabel = formatHotkey(config.hotkey)
@@ -28,7 +30,7 @@ export function Onboarding({
       })
       .catch((err) => {
         console.error('检查权限失败:', err)
-        setActionError('权限状态检测失败，请重试。')
+        setActionError(t('权限状态检测失败，请重试。', 'Failed to check permissions. Please retry.'))
       })
   }
 
@@ -42,12 +44,12 @@ export function Onboarding({
     checkPerms()
     const onFocus = (): void => checkPerms()
     window.addEventListener('focus', onFocus)
-    // macOS 原生权限弹窗授权后不一定触发 WebView focus 事件，短周期轮询兜底。
     const timer = setInterval(checkPerms, 800)
     return () => {
       window.removeEventListener('focus', onFocus)
       clearInterval(timer)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function handleFinish(): Promise<void> {
@@ -56,18 +58,33 @@ export function Onboarding({
       onComplete(saved)
     } catch (err) {
       console.error('保存引导状态失败:', err)
-      setActionError('保存设置失败，请重试。')
+      setActionError(t('保存设置失败，请重试。', 'Failed to save settings. Please retry.'))
     }
   }
 
   return (
     <div className="mx-auto flex h-full max-w-[540px] flex-col justify-center px-5 py-8">
-      <Card className="flex flex-col items-center gap-5 px-8 py-8 text-center">
+      <Card className="relative flex flex-col items-center gap-5 px-8 py-8 text-center">
+        <button
+          type="button"
+          onClick={() => setLocale(locale === 'zh' ? 'en' : 'zh')}
+          className="absolute top-4 right-4 rounded-md border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          {locale === 'zh' ? 'EN' : '中文'}
+        </button>
+
         <img src={logoUrl} alt="" className="size-15 shrink-0 drop-shadow-md" />
         <div>
-          <CardTitle className="text-[20px] font-bold tracking-tight">飞鸟速记</CardTitle>
+          <CardTitle className="text-[20px] font-bold tracking-tight">
+            {t('飞鸟速记', 'Feiniao Scribe')}
+          </CardTitle>
           <CardDescription className="mt-1.5 max-w-[380px] text-[12.5px] leading-relaxed">
-            按住 <span className="kbd-cap mx-0.5 h-5 text-[11px]">{hotkeyLabel}</span> 说话，松开自动离线识别并粘贴到光标处。
+            {t('按住 ', 'Hold ')}
+            <span className="kbd-cap mx-0.5 h-5 text-[11px]">{hotkeyLabel}</span>
+            {t(
+              ' 说话，松开自动离线识别并粘贴到光标处。',
+              ' to speak, release to transcribe offline and paste at your cursor.',
+            )}
           </CardDescription>
         </div>
 
@@ -78,12 +95,14 @@ export function Onboarding({
                 <Mic className="size-4" />
               </div>
               <div>
-                <div className="text-[13px] font-semibold">麦克风</div>
-                <div className="text-[11px] text-muted-foreground">录制按住热键时说的话</div>
+                <div className="text-[13px] font-semibold">{t('麦克风', 'Microphone')}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {t('录制按住热键时说的话', 'Record your voice while holding the hotkey')}
+                </div>
               </div>
             </div>
             {permissions?.microphone === 'granted' ? (
-              <Badge variant="success">已授权</Badge>
+              <Badge variant="success">{t('已授权', 'Granted')}</Badge>
             ) : permissions ? (
               <Button
                 size="sm"
@@ -93,14 +112,19 @@ export function Onboarding({
                     setPermissions(await window.scribeBridge.requestMicrophoneAccess())
                   } catch (err) {
                     console.error('请求麦克风权限失败:', err)
-                    setActionError('请求麦克风权限失败，请在系统设置中手动授权。')
+                    setActionError(
+                      t(
+                        '请求麦克风权限失败，请在系统设置中手动授权。',
+                        'Could not request microphone access. Enable it in System Settings.',
+                      ),
+                    )
                   }
                 }}
               >
-                去授权
+                {t('去授权', 'Grant')}
               </Button>
             ) : (
-              <Badge variant="outline">检测中...</Badge>
+              <Badge variant="outline">{t('检测中...', 'Checking...')}</Badge>
             )}
           </div>
 
@@ -110,12 +134,14 @@ export function Onboarding({
                 <Accessibility className="size-4" />
               </div>
               <div>
-                <div className="text-[13px] font-semibold">辅助功能</div>
-                <div className="text-[11px] text-muted-foreground">把文字自动粘贴到光标处</div>
+                <div className="text-[13px] font-semibold">{t('辅助功能', 'Accessibility')}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {t('把文字自动粘贴到光标处', 'Paste recognized text into the focused app')}
+                </div>
               </div>
             </div>
             {permissions?.accessibility ? (
-              <Badge variant="success">已授权</Badge>
+              <Badge variant="success">{t('已授权', 'Granted')}</Badge>
             ) : permissions ? (
               <Button
                 size="sm"
@@ -126,14 +152,19 @@ export function Onboarding({
                     checkPerms()
                   } catch (err) {
                     console.error('请求辅助功能权限失败:', err)
-                    setActionError('请求辅助功能权限失败，请在系统设置中手动授权。')
+                    setActionError(
+                      t(
+                        '请求辅助功能权限失败，请在系统设置中手动授权。',
+                        'Could not request accessibility access. Enable it in System Settings.',
+                      ),
+                    )
                   }
                 }}
               >
-                去授权
+                {t('去授权', 'Grant')}
               </Button>
             ) : (
-              <Badge variant="outline">检测中...</Badge>
+              <Badge variant="outline">{t('检测中...', 'Checking...')}</Badge>
             )}
           </div>
         </div>
@@ -143,26 +174,40 @@ export function Onboarding({
         {permissions &&
           (permissions.microphone === 'denied' || permissions.microphone === 'restricted') && (
             <p className="max-w-[380px] text-[11px] text-muted-foreground">
-              麦克风权限已被拒绝，请前往系统设置 → 隐私与安全性 → 麦克风，手动开启本应用。
+              {t(
+                '麦克风权限已被拒绝，请前往系统设置 → 隐私与安全性 → 麦克风，手动开启本应用。',
+                'Microphone access was denied. Enable this app in System Settings → Privacy & Security → Microphone.',
+              )}
             </p>
           )}
 
         {permissions && !permissions.accessibility && (
           <p className="max-w-[380px] text-[11px] text-muted-foreground">
-            如未看到系统弹窗，请前往系统设置 → 隐私与安全性 → 辅助功能，手动开启本应用。
+            {t(
+              '如未看到系统弹窗，请前往系统设置 → 隐私与安全性 → 辅助功能，手动开启本应用。',
+              'If no prompt appears, enable this app in System Settings → Privacy & Security → Accessibility.',
+            )}
           </p>
         )}
 
         {permissions?.needsRestart && (
           <RestartBanner
             compact
-            title="需要重启应用"
-            description="辅助功能权限已授予，重启后热键生效。"
+            title={t('需要重启应用', 'Restart required')}
+            description={t(
+              '辅助功能权限已授予，重启后热键生效。',
+              'Accessibility granted. Restart to enable hotkeys.',
+            )}
           />
         )}
 
-        <Button className="w-full max-w-[400px]" size="lg" disabled={!permissionsReady} onClick={handleFinish}>
-          开始使用
+        <Button
+          className="w-full max-w-[400px]"
+          size="lg"
+          disabled={!permissionsReady}
+          onClick={handleFinish}
+        >
+          {t('开始使用', 'Get Started')}
         </Button>
       </Card>
     </div>

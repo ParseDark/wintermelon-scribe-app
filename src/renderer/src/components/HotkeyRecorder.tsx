@@ -8,6 +8,7 @@ import {
   type Hotkey,
   type HotkeyModifier,
 } from '../../../shared/hotkey'
+import { useI18n } from '../lib/i18n'
 import { Button } from './ui/button'
 
 /** 浏览器 KeyboardEvent.code → 我们（uiohook）用的键名。 */
@@ -58,6 +59,7 @@ export function HotkeyRecorder({
   value: Hotkey
   onChange: (hotkey: Hotkey) => void
 }): React.JSX.Element {
+  const { t } = useI18n()
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // 录制中实时显示已按下的修饰键，让用户看到"还差一个主键"。
@@ -151,12 +153,12 @@ export function HotkeyRecorder({
               : 'border-input bg-muted text-foreground hover:border-ring',
           ].join(' ')}
         >
-          {recording ? previewText || '请按下组合键…' : formatHotkey(value)}
+          {recording ? previewText || t('请按下组合键…', 'Press a key combo…') : formatHotkey(value)}
         </button>
 
         {recording ? (
           <Button variant="secondary" size="sm" onClick={stop}>
-            取消
+            {t('取消', 'Cancel')}
           </Button>
         ) : (
           <Button
@@ -168,7 +170,7 @@ export function HotkeyRecorder({
               onChange(DEFAULT_HOTKEY)
             }}
           >
-            恢复默认
+            {t('恢复默认', 'Reset')}
           </Button>
         )}
       </div>
@@ -178,8 +180,11 @@ export function HotkeyRecorder({
       ) : (
         <p className="text-[11px] text-muted-foreground">
           {recording
-            ? '按下想要的组合键，需包含至少一个修饰键；按 Esc 取消。'
-            : '点击左侧方框后按下新的组合键。'}
+            ? t(
+                '按下想要的组合键，需包含至少一个修饰键；按 Esc 取消。',
+                'Press your desired shortcut with at least one modifier. Press Esc to cancel.',
+              )
+            : t('点击左侧方框后按下新的组合键。', 'Click the box and press a new shortcut.')}
         </p>
       )}
     </div>

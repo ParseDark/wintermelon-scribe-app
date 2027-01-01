@@ -1,13 +1,8 @@
 import { Clock3, Home as HomeIcon, Settings2 } from 'lucide-react'
+import { useI18n } from '../lib/i18n'
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs'
 
 export type View = 'home' | 'history' | 'settings'
-
-const NAV_ITEMS: { value: View; label: string; Icon: typeof HomeIcon }[] = [
-  { value: 'home', label: '主页', Icon: HomeIcon },
-  { value: 'history', label: '历史', Icon: Clock3 },
-  { value: 'settings', label: '设置', Icon: Settings2 },
-]
 
 export function NavTabs({
   value,
@@ -16,10 +11,17 @@ export function NavTabs({
   value: View
   onChange: (next: View) => void
 }): React.JSX.Element {
+  const { t } = useI18n()
+  const items: { value: View; label: string; Icon: typeof HomeIcon }[] = [
+    { value: 'home', label: t('主页', 'Home'), Icon: HomeIcon },
+    { value: 'history', label: t('历史', 'History'), Icon: Clock3 },
+    { value: 'settings', label: t('设置', 'Settings'), Icon: Settings2 },
+  ]
+
   return (
     <Tabs value={value} onValueChange={(next) => onChange(next as View)}>
       <TabsList className="h-9 rounded-xl border border-border bg-muted/70 p-1 backdrop-blur-md">
-        {NAV_ITEMS.map(({ value: id, label, Icon }) => (
+        {items.map(({ value: id, label, Icon }) => (
           <TabsTrigger
             key={id}
             value={id}

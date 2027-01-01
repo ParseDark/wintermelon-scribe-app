@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, RefreshCw, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { DEFAULT_LLM_PROMPT, type AppConfig, type TinyAsrStatus } from '../../../shared/ipc'
+import { useI18n } from '../lib/i18n'
 import { HotkeyRecorder } from '../components/HotkeyRecorder'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -21,6 +22,7 @@ export function Settings({
   config: AppConfig
   onConfigChange: (next: AppConfig) => void
 }): React.JSX.Element {
+  const { locale, setLocale, t } = useI18n()
   const [category, setCategory] = useState<Category>('general')
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -58,7 +60,6 @@ export function Settings({
     }
   }, [])
 
-  // 在「通用」页打开期间轮询 TinyASR 状态，避免长期停留在「启动中...」
   useEffect(() => {
     if (category !== 'general') return
     let active = true
@@ -93,12 +94,12 @@ export function Settings({
       console.error('获取模型列表失败:', err)
       if (mountedRef.current) {
         setModels([])
-        setModelsError('获取模型列表失败，请检查网络或配置')
+        setModelsError(t('获取模型列表失败，请检查网络或配置', 'Failed to fetch models. Check network/API settings.'))
       }
     } finally {
       if (mountedRef.current) setModelsLoading(false)
     }
-  }, [config.llm.apiBase, config.llm.apiKey])
+  }, [config.llm.apiBase, config.llm.apiKey, t])
 
   const llmReady = Boolean(config.llm.apiKey && config.llm.apiBase)
   useEffect(() => {
@@ -146,11 +147,11 @@ export function Settings({
           <TabsList className="h-9 rounded-xl border border-border bg-muted/70 p-1">
             <TabsTrigger value="general" className="gap-1.5 rounded-lg px-3.5 text-[12.5px] font-medium">
               <SlidersHorizontal className="size-3.5" />
-              通用
+              {t('通用', 'General')}
             </TabsTrigger>
             <TabsTrigger value="llm" className="gap-1.5 rounded-lg px-3.5 text-[12.5px] font-medium">
               <Sparkles className="size-3.5" />
-              AI 润色
+              {t('AI 润色', 'AI Polish')}
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -158,13 +159,13 @@ export function Settings({
         <div className="flex h-6 items-center text-[12px] text-muted-foreground">
           {saveState === 'saved' && (
             <span className="flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-0.5 text-[11.5px] font-medium text-success">
-              <Check size={12} /> 已自动保存
+              <Check size={12} /> {t('已自动保存', 'Saved')}
             </span>
           )}
-          {saveState === 'saving' && '保存中...'}
+          {saveState === 'saving' && t('保存中...', 'Saving...')}
           {saveState === 'error' && (
             <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11.5px] font-medium text-destructive">
-              保存失败，请重试
+              {t('保存失败，请重试', 'Save failed')}
             </span>
           )}
         </div>
@@ -175,9 +176,12 @@ export function Settings({
           <Card>
             <CardHeader>
               <div>
-                <CardTitle>触发热键</CardTitle>
+                <CardTitle>{t('触发热键', 'Global Hotkey')}</CardTitle>
                 <CardDescription>
-                  按住开始录音，松开自动转写并粘贴；处理中按 Esc 可取消。
+                  {t(
+                    '按住开始录音，松开自动转写并粘贴；处理中按 Esc 可取消。',
+                    'Hold to record, release to transcribe & paste. Press Esc to cancel.',
+                  )}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -188,7 +192,36 @@ export function Settings({
 
           <Card>
             <CardContent className="flex flex-col gap-4 py-4">
-              <Row label="系统通知" hint="转写完成或出错时提示">
+              <Row label={t('界面语言', 'Language')} hint={t('即时生效', 'Applies immediately')}>
+                <div className="flex rounded-lg border border-border bg-muted/60 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setLocale('zh')}
+                    className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                      locale === 'zh'
+                        ? 'bg-card text-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    中文
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocale('en')}
+                    className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                      locale === 'en'
+                        ? 'bg-card text-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    English
+                  </button>
+                </div>
+              </Row>
+              <Row
+                label={t('系统通知', 'Notifications')}
+                hint={t('转写完成或出错时提示', 'Notify on completion or error')}
+              >
                 <Switch
                   checked={config.notification.enabled}
                   onCheckedChange={(enabled) =>
@@ -196,7 +229,10 @@ export function Settings({
                   }
                 />
               </Row>
-              <Row label="提示音" hint="按下/松开热键、系统通知均带提示音">
+              <Row
+                label={t('提示音', 'Sound Cues')}
+                hint={t('按下/松开热键、系统通知均带提示音', 'Play cue on hotkey press/release')}
+              >
                 <Switch
                   checked={config.notification.soundEnabled}
                   onCheckedChange={(soundEnabled) =>
@@ -209,21 +245,23 @@ export function Settings({
 
           <div className="flex items-center justify-between px-1 pt-1 text-[11.5px] text-muted-foreground">
             <div className="flex items-center gap-2">
-              <span>飞鸟速记 v{appVersion ?? '...'}</span>
+              <span>
+                {t('飞鸟速记', 'Feiniao Scribe')} v{appVersion ?? '...'}
+              </span>
               <span>·</span>
-              <span>TinyASR 本地离线引擎</span>
+              <span>{t('TinyASR 本地离线引擎', 'TinyASR Offline Engine')}</span>
               {asrStatus?.state === 'ready' ? (
-                <Badge variant="success">已就绪</Badge>
+                <Badge variant="success">{t('已就绪', 'Ready')}</Badge>
               ) : asrStatus?.state === 'error' ? (
-                <Badge variant="destructive">异常</Badge>
+                <Badge variant="destructive">{t('异常', 'Error')}</Badge>
               ) : (
-                <Badge variant="secondary">启动中...</Badge>
+                <Badge variant="secondary">{t('启动中...', 'Starting...')}</Badge>
               )}
             </div>
             <button
               type="button"
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
-              title="刷新引擎状态"
+              title={t('刷新引擎状态', 'Refresh engine status')}
               onClick={() =>
                 void window.scribeBridge
                   .getTinyAsrStatus()
@@ -244,9 +282,12 @@ export function Settings({
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>AI 润色</CardTitle>
+              <CardTitle>{t('AI 润色', 'AI Polish')}</CardTitle>
               <CardDescription>
-                转写完成后交给兼容 OpenAI 协议的模型整理再粘贴，仅发送识别文本。
+                {t(
+                  '转写完成后交给兼容 OpenAI 协议的模型整理再粘贴，仅发送识别文本。',
+                  'Optionally refine transcribed text via any OpenAI-compatible LLM. Only text is sent.',
+                )}
               </CardDescription>
             </div>
             <Switch
@@ -258,7 +299,10 @@ export function Settings({
             <CardContent className="flex flex-col gap-3.5 border-t border-border pt-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2">
-                  <Field label="API Base URL" hint="兼容 OpenAI 协议的服务均可">
+                  <Field
+                    label="API Base URL"
+                    hint={t('兼容 OpenAI 协议的服务均可', 'Any OpenAI-compatible endpoint')}
+                  >
                     <Input
                       value={config.llm.apiBase}
                       spellCheck={false}
@@ -268,7 +312,11 @@ export function Settings({
                 </div>
                 <Field
                   label="API Key"
-                  error={!config.llm.apiKey ? '未配置密钥，润色会被跳过（不影响粘贴）' : undefined}
+                  error={
+                    !config.llm.apiKey
+                      ? t('未配置密钥，润色会被跳过（不影响粘贴）', 'Missing key; polish will be skipped')
+                      : undefined
+                  }
                 >
                   <SecretInput
                     value={config.llm.apiKey}
@@ -278,8 +326,8 @@ export function Settings({
                   />
                 </Field>
                 <Field
-                  label="模型"
-                  hint="从上方服务拉取，点右侧按钮刷新"
+                  label={t('模型', 'Model')}
+                  hint={t('从上方服务拉取，点右侧按钮刷新', 'Fetch from the endpoint above')}
                   error={modelsError ?? undefined}
                 >
                   <div className="flex gap-2">
@@ -287,7 +335,7 @@ export function Settings({
                       value={config.llm.model}
                       onValueChange={(model) => patch({ llm: { ...config.llm, model } })}
                       options={models.length > 0 ? models : [config.llm.model].filter(Boolean)}
-                      placeholder="请先获取模型列表"
+                      placeholder={t('请先获取模型列表', 'Fetch model list first')}
                       disabled={modelsLoading}
                     />
                     <Button
@@ -296,14 +344,17 @@ export function Settings({
                       className="size-9 shrink-0"
                       disabled={modelsLoading}
                       onClick={loadModels}
-                      title="获取模型列表"
+                      title={t('获取模型列表', 'Fetch models')}
                     >
                       <RefreshCw size={13} className={modelsLoading ? 'animate-spin' : undefined} />
                     </Button>
                   </div>
                 </Field>
               </div>
-              <Field label="提示词" hint="留空时将使用默认提示词">
+              <Field
+                label={t('提示词', 'System Prompt')}
+                hint={t('留空时将使用默认提示词', 'Leave empty to use the default prompt')}
+              >
                 <div className="flex flex-col gap-2">
                   <Textarea
                     rows={3}
@@ -322,7 +373,7 @@ export function Settings({
                         className="h-7 px-2 text-[11.5px] text-muted-foreground hover:text-foreground"
                         onClick={() => patch({ llm: { ...config.llm, customPrompt: '' } })}
                       >
-                        恢复默认
+                        {t('恢复默认', 'Reset Default')}
                       </Button>
                     </div>
                   )}
