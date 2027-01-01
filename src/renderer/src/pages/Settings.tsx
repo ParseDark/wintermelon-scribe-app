@@ -3,6 +3,7 @@ import { Check, RefreshCw, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { DEFAULT_LLM_PROMPT, type AppConfig, type TinyAsrStatus } from '../../../shared/ipc'
 import { useI18n } from '../lib/i18n'
 import { HotkeyRecorder } from '../components/HotkeyRecorder'
+import { UpdateRow } from '../components/UpdateRow'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/card'
@@ -240,6 +241,7 @@ export function Settings({
                   }
                 />
               </Row>
+              <UpdateRow appVersion={appVersion} />
             </CardContent>
           </Card>
 
